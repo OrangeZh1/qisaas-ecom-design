@@ -19,7 +19,7 @@
     "optimization_advice": [
       {
         "priority": 1,
-        "suggestion": "核实该观察，再调整示例商品图的表达。",
+        "suggestion": "提高杯沿和背景的明暗对比。",
         "evidence": "首屏主体边缘与背景相近"
       },
       {
@@ -29,37 +29,37 @@
       },
       {
         "priority": 3,
-        "suggestion": "核实该观察，再调整示例商品图的表达。",
+        "suggestion": "放大规格表的字号。",
         "evidence": "规格表字体较小"
       },
       {
         "priority": 4,
-        "suggestion": "核实该观察，再调整示例商品图的表达。",
+        "suggestion": "统一示意图左右两侧的留白。",
         "evidence": "示意图中两张图片的留白不同"
       },
       {
         "priority": 5,
-        "suggestion": "核实该观察，再调整示例商品图的表达。",
+        "suggestion": "核对原始规格后标注尺寸。",
         "evidence": "页面没有尺寸说明"
       },
       {
         "priority": 6,
-        "suggestion": "核实该观察，再调整示例商品图的表达。",
+        "suggestion": "整理可核实的对比项。",
         "evidence": "页面未提供对比信息"
       },
       {
         "priority": 7,
-        "suggestion": "核实该观察，再调整示例商品图的表达。",
+        "suggestion": "补充材质特写或资料来源。",
         "evidence": "页面缺乏材质说明"
       },
       {
         "priority": 8,
-        "suggestion": "核实该观察，再调整示例商品图的表达。",
+        "suggestion": "添加包装清单的示意图。",
         "evidence": "页面未展示包装信息"
       },
       {
         "priority": 9,
-        "suggestion": "核实该观察，再调整示例商品图的表达。",
+        "suggestion": "在手机上复查布局与字号。",
         "evidence": "桌面端截图无法确认移动端可读性"
       }
     ],
