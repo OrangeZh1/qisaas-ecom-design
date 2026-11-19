@@ -1,0 +1,131 @@
+name: Quality and security
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, opensource/prepare]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pc:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: pc
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.15.0
+          cache: npm
+          cache-dependency-path: pc/package-lock.json
+      - run: npm ci
+      - run: npm run type-check
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build-only
+      - run: npm audit --registry=https://registry.npmjs.org --audit-level=moderate
+
+  php-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@b604ade2a87db23f8871b7182e69ec5e75effb45 # v2
+        with:
+          php-version: '8.1'
+          coverage: none
+      - name: PHP syntax
+        shell: bash
+        run: find server/app server/tests/ecom_design -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Standalone contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          skipped=0
+          for test in server/tests/ecom_design/*Test.php; do
+            case "$(basename "$test")" in
+              ProviderImage25HotfixTest.php|Image25MigrationTest.php)
+                echo "::notice file=$test::Executed by the provider-image25-integration job."
+                continue
+                ;;
+            esac
+            if grep -q 'vendor/autoload.php' "$test"; then
+              case "$(basename "$test")" in
+                AnalysisHistoryVisualizationContractTest.php|CallbackStateMachineTest.php|MaterialTypeRouteContractTest.php|ShowcaseCaseContractTest.php)
+                  echo "::notice file=$test::Requires the complete QiSaaS runtime; executed in the local full-runtime gate."
+                  skipped=$((skipped + 1))
+                  ;;
+                *)
+                  echo "::error file=$test::New full-runtime dependency would be silently skipped."
+                  exit 1
+                  ;;
+              esac
+            else
+              php "$test"
+            fi
+          done
+          test "$skipped" -eq 4
+      - name: JSON configuration
+        shell: bash
+        run: php -r 'foreach (glob("app/ecom_design/config/*.json") as $file) { json_decode(file_get_contents($file), true, 512, JSON_THROW_ON_ERROR); echo $file, PHP_EOL; } json_decode(file_get_contents("app/ecom_design/manifest.json"), true, 512, JSON_THROW_ON_ERROR);'
+
+  provider-image25-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: integration-test-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pintegration-test-only"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: shivammathur/setup-php@b604ade2a87db23f8871b7182e69ec5e75effb45
+        with:
+          php-version: '8.1'
+          extensions: pdo_mysql, pdo_sqlite
+          tools: composer:v2
+          coverage: none
+      - name: Prepare isolated ThinkPHP test runtime
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/ecom-test-runtime"
+          composer require --working-dir="$RUNNER_TEMP/ecom-test-runtime" --no-interaction --no-progress topthink/framework:8.1.4 topthink/think-orm:3.0.34 topthink/think-helper:3.1.12
+      - name: Provider connection and Image2.5 model integration
+        run: php server/tests/ecom_design/ProviderImage25HotfixTest.php "$RUNNER_TEMP/ecom-test-runtime/vendor/autoload.php"
+      - name: Image2.5 migration on MySQL
+        run: php server/tests/ecom_design/Image25MigrationTest.php 'mysql:host=127.0.0.1;port=3306;charset=utf8mb4' root integration-test-only
+
+  tenant-static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.15.0
+      - name: Build tenant components from this source checkout
+        run: |
+          npm ci --prefix pc --no-audit
+          node tenant/build-app.mjs
+          test -n "$(find tenant/dist-app/ecom_design -name '*.js' -print -quit)"
+      - name: Tenant permission contracts
+        run: node tenant/scripts/verify-status-permissions.mjs
+      - name: Tenant bundle syntax
+        shell: bash
+        run: find tenant/dist-app/ecom_design -name '*.js' -print0 | xargs -0 -n1 node --check
