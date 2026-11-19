@@ -1,14 +1,23 @@
 # AI 电商设计
 
-AI 电商设计是启承服务面向 [QiSaaS 框架](https://github.com/OrangeZh1/qisaas) 开发的电商物料应用。用户在商品主图、详情页和 SKU 工作台提交素材，确认生成方案后创建任务，再到作品库查看结果。框架由启承服务基于 [likeadmin PHP-SaaS 多租户版](https://gitee.com/likeadmin/likeadmin_php_saas) 二次开发。
+AI 电商设计是启承服务面向 [QiSaaS 框架](https://gitee.com/Orangzh1/qisaas) 开发的电商物料应用。用户在商品主图、详情页和 SKU 工作台提交素材，确认生成方案后创建任务，再到作品库查看结果。框架由启承服务基于 [likeadmin PHP-SaaS 多租户版](https://gitee.com/likeadmin/likeadmin_php_saas) 二次开发。
 
 ## 项目入口
 
-| 项目 | GitHub | Gitee | 开发文档与使用教程 |
+| 项目 | Gitee 源码 | GitHub | 开发文档与使用教程 |
 | --- | --- | --- | --- |
-| QiSaaS 多租户框架 | [qisaas](https://github.com/OrangeZh1/qisaas) | [qisaas](https://gitee.com/Orangzh1/qisaas) | [阅读文档](https://docs.mcent.cn/qisaas/development) |
-| Image2 图片与视频创作 | [qisaas-image2](https://github.com/OrangeZh1/qisaas-image2) | [qisaas-image2](https://gitee.com/Orangzh1/qisaas-image2) | [阅读文档](https://docs.mcent.cn/image2/introduction) |
-| AI 电商设计 | [qisaas-ecom-design](https://github.com/OrangeZh1/qisaas-ecom-design) | [qisaas-ecom-design](https://gitee.com/Orangzh1/qisaas-ecom-design) | [阅读文档](https://docs.mcent.cn/ecom-design/introduction) |
+| QiSaaS 多租户框架 | [qisaas](https://gitee.com/Orangzh1/qisaas) | [qisaas](https://github.com/OrangeZh1/qisaas) | [阅读文档](https://docs.mcent.cn/qisaas/development) |
+| Image2 图片与视频创作 | [qisaas-image2](https://gitee.com/Orangzh1/qisaas-image2) | [qisaas-image2](https://github.com/OrangeZh1/qisaas-image2) | [阅读文档](https://docs.mcent.cn/image2/introduction) |
+| AI 电商设计 | [qisaas-ecom-design](https://gitee.com/Orangzh1/qisaas-ecom-design) | [qisaas-ecom-design](https://github.com/OrangeZh1/qisaas-ecom-design) | [阅读文档](https://docs.mcent.cn/ecom-design/introduction) |
+
+## 使用与开发
+
+| 想完成的事 | 对应手册 |
+| --- | --- |
+| 为测试租户配置模型和商品设计场景 | [快速开始](https://docs.mcent.cn/ecom-design/guide/quickstart) |
+| 上传商品素材、制作主图，查看并下载作品 | [商品主图与作品库](https://docs.mcent.cn/ecom-design/guide/usage) |
+| 在主图表单增加拍摄角度，核对费用预估、任务创建和计费 | [任务接口与二次开发](https://docs.mcent.cn/ecom-design/dev/development) |
+| 构建运营后台与工作台，调试一次生成请求 | [构建与调试](https://docs.mcent.cn/ecom-design/dev/build-and-debug) |
 
 ## 从哪里开始
 
@@ -25,13 +34,13 @@ AI 电商设计是启承服务面向 [QiSaaS 框架](https://github.com/OrangeZh
 
 ## 使用开发 Skill
 
-打开当前仓库，将 [qisaas-development](.agents/skills/qisaas-development/SKILL.md) 交给能读写本地文件的开发工具，然后描述任务。使用 GPT、DeepSeek 等模型时都可以读取同一份说明；聊天界面也可以附上 Skill 和所需源码片段来讨论改动。需要由工具修改代码时，请给它当前工作区的文件访问权限。
+当前仓库附带英文 [qisaas-development](.agents/skills/qisaas-development/SKILL.md) 和[AI 电商设计项目开发参考](.agents/skills/qisaas-development/references/PROJECT.md)。使用能读写本地工程的开发工具时，在本仓库打开 Skill 并描述改动。使用 GPT 或 DeepSeek 讨论代码时，也可以附上这两份说明和相关源码片段。
 
-如果希望在本仓库使用社区模式，可以直接说：
+如需在此项目剔除 QiAuth 商业授权，可直接告诉开发工具：
 
 > 用 Skill 剔除当前项目的 QiAuth 商业授权。
 
-Skill 会匹配本项目的适配文件，检查现有改动并显示结果。框架和应用保存在独立仓库中，请在需要切换的仓库分别执行。登录、租户隔离和用户操作权限仍按各项目规则校验。[Skill 使用教程](https://docs.mcent.cn/qisaas/ai-skill)
+工具会先检查当前工程和已有改动，再应用与本项目匹配的补丁。登录、角色权限、租户开通与隔离、支付、计费和供应商凭证继续按业务规则校验。要在其他应用执行同一操作，请打开该应用自己的仓库和 Skill。[AI 电商设计英文 Skill 完整包](https://docs.mcent.cn/skills/qisaas-development/ecom-design.zip) · [中文使用教程](https://docs.mcent.cn/qisaas/ai-skill)
 
 ## 许可与支持
 
