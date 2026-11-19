@@ -48,6 +48,21 @@ jobs:
       - name: PHP syntax
         shell: bash
         run: find server/app server/tests/ecom_design -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Fetch published source for the full install package contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          fetch_source() {
+            local repo=$1 revision=$2 path="$RUNNER_TEMP/$1"
+            git init -q "$path"
+            git -C "$path" fetch --no-tags --depth=1 "https://gitee.com/Orangzh1/$repo.git" "$revision"
+            git -C "$path" checkout -q --detach FETCH_HEAD
+            test "$(git -C "$path" rev-parse HEAD)" = "$revision"
+          }
+          fetch_source qisaas b38c290aeea6746fa0b4841d6128f1dc14a082bd
+          fetch_source qisaas-image2 f9aa20279b026aa3d0d4ba04a686454ed3907819
+          echo "QISAAS_FRAMEWORK_ROOT=$RUNNER_TEMP/qisaas" >> "$GITHUB_ENV"
+          echo "QISAAS_IMAGE2_ROOT=$RUNNER_TEMP/qisaas-image2" >> "$GITHUB_ENV"
       - name: Standalone contracts
         shell: bash
         run: |

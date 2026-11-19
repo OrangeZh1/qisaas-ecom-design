@@ -2,65 +2,88 @@
 
 declare(strict_types=1);
 
-$script = file_get_contents(dirname(__DIR__, 3) . '/scripts/release/build-v1.5.2-dual-full-install.ps1');
-if (!is_string($script)) {
-    throw new RuntimeException('无法读取 v1.5.2 双完整包构建脚本');
+require_once dirname(__DIR__, 3) . '/scripts/release/full-install-descriptors.php';
+
+$framework = getenv('QISAAS_FRAMEWORK_ROOT');
+$image2 = getenv('QISAAS_IMAGE2_ROOT');
+fullInstallContract($framework && $image2, '请通过 QISAAS_FRAMEWORK_ROOT、QISAAS_IMAGE2_ROOT 指定公开框架及 Image2 的源码目录');
+$framework .= '/server';
+$image2 .= '/server/app/image2';
+$ecom = dirname(__DIR__, 3) . '/app/ecom_design';
+
+function expectPackageRejection(callable $verify, string $reason): void
+{
+    try {
+        $verify();
+    } catch (RuntimeException $e) {
+        fullInstallContract(str_contains($e->getMessage(), $reason), '未命中预期拒绝原因：' . $e->getMessage());
+        return;
+    }
+    throw new RuntimeException("损坏的包仍然通过：$reason");
 }
 
-$descriptorOffset = strpos($script, 'config\install-package.json');
-assertDescriptorContract($descriptorOffset !== false, '构建脚本缺少 config/install-package.json 写入');
-$descriptorBlock = substr($script, (int)$descriptorOffset, 900);
-assertDescriptorContract(
-    str_contains($descriptorBlock, "package_type = 'full_install'"),
-    'config/install-package.json 必须使用安装器接受的 full_install 包型'
-);
-assertDescriptorContract(
-    substr_count($script, "package_type = 'full_install'") >= 2
-        && !str_contains($script, "package_type = 'full_fresh_install'"),
-    '完整安装描述与发布清单必须统一使用 full_install 包型'
-);
-assertDescriptorContract(
-    str_contains($script, '$requiredAppCodes = @($Spec.modules')
-        && str_contains($script, "-ne 'qisaas'"),
-    '必需应用授权必须从实际模块清单排除 qisaas 后确定性生成'
-);
-assertDescriptorContract(
-    str_contains($script, "modules = @('qisaas', 'image2', 'ecom_design')")
-        && str_contains($script, "modules = @('qisaas', 'ecom_design')"),
-    '两个完整包必须分别声明 Image2 + 电商与纯电商模块边界'
-);
-assertDescriptorContract(
-    substr_count($script, 'required_app_codes = $requiredAppCodes') >= 2,
-    '安装授权描述和发布清单必须同时写入 required_app_codes'
-);
-assertDescriptorContract(
-    str_contains($script, '完整安装授权清单 package_type 必须为 full_install'),
-    '构建脚本必须在压缩前自检安装授权包型'
-);
-assertDescriptorContract(
-    str_contains($script, '完整安装授权清单缺少应用授权'),
-    '构建脚本必须在压缩前自检必需应用授权'
-);
-assertDescriptorContract(
-    str_contains($script, '安装授权清单与发布清单 package_type 不一致')
-        && str_contains($script, '安装授权清单与发布清单 required_app_codes 不一致'),
-    '安装授权清单与发布清单的包型及应用授权列表必须交叉校验'
-);
-assertDescriptorContract(
-    str_contains($script, 'function Assert-Image2AiResourceMenuOwnership')
-        && substr_count($script, 'Assert-Image2AiResourceMenuOwnership $result') >= 2,
-    '完整种子和累计 SQL 都必须门禁 Image2 的 AI资源 app_menu 归属'
-);
-assertDescriptorContract(
-    str_contains($script, "电商租户会串出空 AI资源菜单"),
-    '构建门禁必须明确拒绝 AI资源 父菜单漏归属'
-);
+foreach ([false, true] as $withImage2) {
+    $root = sys_get_temp_dir() . '/qisaas-package-contract-' . bin2hex(random_bytes(12));
+    $codes = $withImage2 ? ['image2', 'ecom_design'] : ['ecom_design'];
+    $sources = ['ecom_design' => $ecom, 'image2' => $image2];
+    $buildId = 'descriptor-contract';
+    $verify = static fn () => fullInstallDescriptors($root, $buildId, false);
+    try {
+        foreach (['config', 'public/install/db', ...array_map(fn ($code) => "app/$code", $codes)] as $dir) {
+            fullInstallContract(mkdir("$root/$dir", 0700, true), "无法准备 $dir");
+        }
+        foreach ($codes as $code) {
+            copy("$sources[$code]/manifest.json", "$root/app/$code/manifest.json");
+        }
+        copy("$framework/config/version.json", "$root/config/version.json");
+        copy("$framework/public/install/model.php", "$root/public/install/model.php");
+        $install = ($withImage2 ? file_get_contents("$image2/database/install.sql") . "\n" : '')
+            . file_get_contents("$ecom/database/menu.sql") . "\n" . file_get_contents("$ecom/database/install.sql");
+        foreach (['qisaas.sql', 'qisaas-mysql56.sql'] as $seed) {
+            file_put_contents("$root/public/install/db/$seed", file_get_contents("$framework/public/install/db/$seed")
+                . "\n" . str_replace('__PREFIX__', 'la_', $install));
+        }
+        $update = array_map('file_get_contents', glob("$framework/upgrade/*.sql"));
+        if ($withImage2) {
+            $update[] = file_get_contents("$image2/database/update.sql");
+        }
+        $update[] = file_get_contents("$ecom/database/update.sql");
+        file_put_contents("$root/update.sql", implode("\n", $update));
+        fullInstallDescriptors($root, $buildId, true);
+        $verify();
 
-echo "Full install entitlement descriptor contracts passed: installer type, required app codes and Image2 menu ownership are release-gated\n";
-
-function assertDescriptorContract(bool $condition, string $message): void
-{
-    if (!$condition) {
-        throw new RuntimeException($message);
+        // Exercise the published installation model for valid entitlements and each missing app.
+        putenv("QISAAS_INSTALL_PACKAGE_ROOT=$root");
+        putenv('QISAAS_EXPECTED_APP_CODES=' . implode(',', $codes));
+        passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("$framework/tests/install/PackagedInstallEntitlementContractTest.php"), $exit);
+        fullInstallContract($exit === 0, '真实框架安装器授权回归失败');
+        foreach (['config/install-package.json', 'release-manifest.json'] as $file) {
+            $original = file_get_contents("$root/$file");
+            foreach (['package_type' => 'invalid', 'required_app_codes' => []] as $field => $invalid) {
+                $changed = json_decode($original, true, 512, JSON_THROW_ON_ERROR);
+                $changed[$field] = $invalid;
+                file_put_contents("$root/$file", json_encode($changed, JSON_THROW_ON_ERROR));
+                expectPackageRejection($verify, $field);
+            }
+            file_put_contents("$root/$file", $original);
+        }
+        if ($withImage2) {
+            foreach (['public/install/db/qisaas.sql', 'public/install/db/qisaas-mysql56.sql', 'update.sql'] as $file) {
+                $original = file_get_contents("$root/$file");
+                file_put_contents("$root/$file", str_replace("'/ai-resource'", "'/missing-resource'", $original));
+                expectPackageRejection($verify, 'AI资源父菜单');
+                file_put_contents("$root/$file", $original);
+            }
+        }
+    } finally {
+        if (is_dir($root)) {
+            $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+            foreach ($files as $file) {
+                $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+            }
+            rmdir($root);
+        }
     }
 }
+
+echo "Full install descriptors passed for both module combinations, installer entitlement rejection and fresh/upgrade menu ownership\n";
