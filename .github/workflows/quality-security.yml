@@ -37,6 +37,17 @@ jobs:
   php-contracts:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services: &mysql-service
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: integration-test-only
+          MYSQL_DATABASE: ecom_contracts
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pintegration-test-only"
+          --health-interval=10s --health-timeout=5s --health-retries=10
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
@@ -44,6 +55,8 @@ jobs:
       - uses: shivammathur/setup-php@b604ade2a87db23f8871b7182e69ec5e75effb45 # v2
         with:
           php-version: '8.1'
+          extensions: pdo_mysql, curl, gd, dom, fileinfo, zip, bcmath, mbstring
+          tools: composer:v2
           coverage: none
       - name: PHP syntax
         shell: bash
@@ -63,11 +76,26 @@ jobs:
           fetch_source qisaas-image2 f9aa20279b026aa3d0d4ba04a686454ed3907819
           echo "QISAAS_FRAMEWORK_ROOT=$RUNNER_TEMP/qisaas" >> "$GITHUB_ENV"
           echo "QISAAS_IMAGE2_ROOT=$RUNNER_TEMP/qisaas-image2" >> "$GITHUB_ENV"
-      - name: Standalone contracts
+      - name: Install the framework and application in the isolated MySQL service
+        shell: bash
+        env:
+          MYSQL_PWD: integration-test-only
+        run: |
+          set -euo pipefail
+          runtime="$QISAAS_FRAMEWORK_ROOT/server"
+          cp -a server/app/. "$runtime/app/"
+          composer install --working-dir="$runtime" --no-interaction --prefer-dist --no-progress
+          printf '[DATABASE]\nHOSTNAME = 127.0.0.1\nDATABASE = ecom_contracts\nUSERNAME = root\nPASSWORD = %s\nPREFIX = la_\n' "$MYSQL_PWD" > "$runtime/.env"
+          db=(mysql --protocol=TCP -h127.0.0.1 -uroot ecom_contracts)
+          "${db[@]}" < "$runtime/public/install/db/qisaas.sql"
+          for file in app/ecom_design/database/{menu,install}.sql; do
+            sed 's/__PREFIX__/la_/g' "$file" | "${db[@]}" > /dev/null
+          done
+          echo "QISAAS_SERVER_ROOT=$runtime" >> "$GITHUB_ENV"
+      - name: Standalone and full-runtime contracts
         shell: bash
         run: |
           set -euo pipefail
-          skipped=0
           failures=0
           for test in server/tests/ecom_design/*Test.php; do
             case "$(basename "$test")" in
@@ -80,22 +108,23 @@ jobs:
                 continue
                 ;;
             esac
-            if grep -q 'vendor/autoload.php' "$test"; then
-              case "$(basename "$test")" in
-                AnalysisHistoryVisualizationContractTest.php|CallbackStateMachineTest.php|MaterialTypeRouteContractTest.php|ShowcaseCaseContractTest.php)
-                  echo "::notice file=$test::Requires the complete QiSaaS runtime; executed in the local full-runtime gate."
-                  skipped=$((skipped + 1))
-                  ;;
-                *)
-                  echo "::error file=$test::New full-runtime dependency would be silently skipped."
-                  exit 1
-                  ;;
-              esac
-            else
-              php "$test" || failures=$((failures + 1))
+            case "$(basename "$test")" in
+              AnalysisHistoryVisualizationContractTest.php) marker='Analysis history visualization contracts passed:' ;;
+              CallbackStateMachineTest.php) marker='Callback state machine passed:' ;;
+              MaterialTypeRouteContractTest.php) marker='Material type route contracts passed:' ;;
+              ShowcaseCaseContractTest.php) marker='Showcase case contracts passed:' ;;
+              *) marker='' ;;
+            esac
+            if ! php "$test" | tee "$RUNNER_TEMP/last-contract.log"; then
+              failures=$((failures + 1))
+            elif [[ -n "$marker" ]] && ! grep -Fq "$marker" "$RUNNER_TEMP/last-contract.log"; then
+              echo "::error file=$test::Missing completion marker from the full runtime."
+              failures=$((failures + 1))
             fi
           done
-          test "$skipped" -eq 4
+          for test in AnalysisHistoryVisualizationContractTest CallbackStateMachineTest MaterialTypeRouteContractTest ShowcaseCaseContractTest; do
+            test -f "server/tests/ecom_design/${test}.php"
+          done
           test "$failures" -eq 0
       - name: JSON configuration
         shell: bash
@@ -104,16 +133,7 @@ jobs:
   provider-image25-integration:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: integration-test-only
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -pintegration-test-only"
-          --health-interval=10s --health-timeout=5s --health-retries=10
+    services: *mysql-service
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
       - uses: shivammathur/setup-php@b604ade2a87db23f8871b7182e69ec5e75effb45
