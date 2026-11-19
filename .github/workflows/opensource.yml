@@ -1,0 +1,98 @@
+name: 开源候选验收
+on:
+  workflow_dispatch:
+  push:
+    branches: [opensource/prepare]
+permissions:
+  contents: read
+jobs:
+  source:
+    name: 隐私、许可证与社区版适配
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - name: 校验本仓库的公开资料
+        run: |
+          test -s assets/wechat.jpg
+          test -s LICENSE
+          test -s third-party/LIKEADMIN-LICENSE.txt
+          test -s third-party/THIRD_PARTY_NOTICES.md
+          test -s .agents/skills/qisaas-development/SKILL.md
+          grep -Fq 'name: qisaas-development' .agents/skills/qisaas-development/SKILL.md
+      - name: 扫描源码与随附补丁
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 2 --output gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz' | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/gitleaks" dir --redact=100 --no-banner .
+      - name: 验证 Skill 的首次使用、重复使用与回退
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch=.agents/skills/qisaas-development/assets/remove-qiauth.patch
+          apply_community() {
+            if git apply --reverse --check "$patch" 2>/dev/null; then return; fi
+            git apply --check "$patch"
+            git apply "$patch"
+            git apply --reverse --check "$patch"
+          }
+          if git apply --reverse --check "$patch" 2>/dev/null; then exit 1; fi
+          before=$(git write-tree)
+          apply_community
+          git add -A
+          applied=$(git write-tree)
+          test "$before" != "$applied"
+          apply_community
+          git add -A
+          test "$applied" = "$(git write-tree)"
+          git apply --reverse "$patch"
+          git add -A
+          test "$before" = "$(git write-tree)"
+  frontend:
+    name: 客户端构建 (${{ matrix.client }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        client: [pc]
+    defaults:
+      run:
+        working-directory: ${{ matrix.client }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: '24'}
+      - name: 安装依赖并构建
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit
+          npm run test:analysis
+          npm run test:generation-inputs
+          npm run test:scene-model
+          npm run build
+  backend:
+    name: 应用后端与分析结果
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea
+        with:
+          php-version: '8.1'
+          extensions: pdo_mysql, curl, gd, dom, fileinfo, zip, bcmath, mbstring
+          coverage: none
+      - name: 检查应用源码与功能合同
+        run: |
+          find server/app -type f -name '*.php' -print0 | xargs -0 -n1 -P2 php -l > "$RUNNER_TEMP/php-lint.txt"
+          php server/tests/ecom_design/AnalysisResultNormalizerContractTest.php
+

@@ -1,0 +1,13 @@
+[extend]
+useDefault = true
+
+# These two literals are a model name and a provider template code in the catalog seed.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+description = "Two public model catalog identifiers in the e-commerce seed SQL"
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^(happyhorse-1\.0|aliyun_happyhorse_t2v)$''']
+paths = ['''(^|[/\\])app[/\\]ecom_design[/\\]database[/\\](install|update)\.sql$''']
+

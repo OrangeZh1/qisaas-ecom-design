@@ -1,0 +1,397 @@
+{
+  "app_code": "ecom_design",
+  "rules": [
+    {
+      "code": "default_main_image_prediction",
+      "name": "默认主图预测评分",
+      "total_score": 100,
+      "source_types": [
+        "image_upload"
+      ],
+      "report_sections": [
+        "综合评分",
+        "预测 CTR",
+        "五维雷达",
+        "维度拆解",
+        "核心优势",
+        "待改进",
+        "优化建议",
+        "评分参考",
+        "使用提示"
+      ],
+      "dimensions": [
+        {
+          "code": "subject",
+          "name": "主体",
+          "weight": 24
+        },
+        {
+          "code": "color",
+          "name": "色彩",
+          "weight": 20
+        },
+        {
+          "code": "composition",
+          "name": "构图",
+          "weight": 20
+        },
+        {
+          "code": "copywriting",
+          "name": "文字",
+          "weight": 16
+        },
+        {
+          "code": "texture",
+          "name": "质感",
+          "weight": 20
+        }
+      ]
+    },
+    {
+      "code": "default_ecommerce_page_score",
+      "name": "默认电商页面评分",
+      "total_score": 100,
+      "source_types": [
+        "image_upload",
+        "public_url"
+      ],
+      "url_policy": "上传 1 至 10 张页面截图/长图，或每次提交 1 个无需登录、验证码或 Cookie 的公开图片 URL；二者不能混用且不抓取 HTML 页面。",
+      "report_sections": [
+        "综合评分",
+        "页面模块识别",
+        "维度分",
+        "核心优势",
+        "待改进",
+        "优化建议"
+      ],
+      "dimensions": [
+        {
+          "code": "platform_compliance",
+          "name": "平台合规",
+          "weight": 15
+        },
+        {
+          "code": "visual_quality",
+          "name": "视觉质量",
+          "weight": 20
+        },
+        {
+          "code": "selling_points",
+          "name": "卖点表达",
+          "weight": 15
+        },
+        {
+          "code": "detail_structure",
+          "name": "详情页结构",
+          "weight": 20
+        },
+        {
+          "code": "conversion_power",
+          "name": "转化能力",
+          "weight": 20
+        },
+        {
+          "code": "brand_consistency",
+          "name": "品牌一致性",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "code": "default_detail_page_score",
+      "name": "详情页转化力评分",
+      "total_score": 100,
+      "source_types": [
+        "image_upload",
+        "public_url"
+      ],
+      "url_policy": "上传 1 至 10 张详情长图/完整截图，或每次提交 1 个无需登录、验证码或 Cookie 的公开图片 URL；二者不能混用且不抓取 HTML 页面。",
+      "report_sections": [
+        "综合评分",
+        "信息架构",
+        "首屏承接",
+        "卖点与证据",
+        "视觉层级",
+        "信任与转化",
+        "品牌与移动适配"
+      ],
+      "dimensions": [
+        {
+          "code": "information_architecture",
+          "name": "信息架构",
+          "weight": 18
+        },
+        {
+          "code": "first_screen_impact",
+          "name": "首屏承接",
+          "weight": 18
+        },
+        {
+          "code": "selling_point_evidence",
+          "name": "卖点与证据",
+          "weight": 18
+        },
+        {
+          "code": "visual_hierarchy",
+          "name": "视觉层级",
+          "weight": 16
+        },
+        {
+          "code": "trust_conversion",
+          "name": "信任与转化",
+          "weight": 15
+        },
+        {
+          "code": "brand_mobile_fit",
+          "name": "品牌与移动适配",
+          "weight": 15
+        }
+      ]
+    },
+    {
+      "code": "default_store_visual_score",
+      "name": "店铺视觉体系评分",
+      "total_score": 100,
+      "source_types": [
+        "image_upload"
+      ],
+      "report_sections": [
+        "综合评分",
+        "视觉一致性",
+        "商品识别",
+        "图片质量",
+        "类目与平台适配",
+        "品牌系统",
+        "转化表达"
+      ],
+      "dimensions": [
+        {
+          "code": "visual_consistency",
+          "name": "视觉一致性",
+          "weight": 20
+        },
+        {
+          "code": "product_recognition",
+          "name": "商品识别",
+          "weight": 18
+        },
+        {
+          "code": "image_quality",
+          "name": "图片质量",
+          "weight": 17
+        },
+        {
+          "code": "category_platform_fit",
+          "name": "类目与平台适配",
+          "weight": 15
+        },
+        {
+          "code": "brand_system",
+          "name": "品牌系统",
+          "weight": 15
+        },
+        {
+          "code": "conversion_expression",
+          "name": "转化表达",
+          "weight": 15
+        }
+      ]
+    },
+    {
+      "code": "default_ad_creative_score",
+      "name": "广告创意效果评分",
+      "total_score": 100,
+      "source_types": [
+        "image_upload"
+      ],
+      "report_sections": [
+        "综合评分",
+        "注意力获取",
+        "卖点聚焦",
+        "版式可读性",
+        "品牌识别",
+        "平台适配与合规",
+        "行动驱动"
+      ],
+      "dimensions": [
+        {
+          "code": "attention_capture",
+          "name": "注意力获取",
+          "weight": 20
+        },
+        {
+          "code": "selling_point_focus",
+          "name": "卖点聚焦",
+          "weight": 20
+        },
+        {
+          "code": "layout_readability",
+          "name": "版式可读性",
+          "weight": 15
+        },
+        {
+          "code": "brand_recognition",
+          "name": "品牌识别",
+          "weight": 15
+        },
+        {
+          "code": "platform_compliance",
+          "name": "平台适配与合规",
+          "weight": 15
+        },
+        {
+          "code": "conversion_intent",
+          "name": "行动驱动",
+          "weight": 15
+        }
+      ]
+    },
+    {
+      "code": "default_competitor_compare_score",
+      "name": "竞品视觉对比评分",
+      "total_score": 100,
+      "source_types": [
+        "image_upload"
+      ],
+      "report_sections": [
+        "综合评分",
+        "商品识别",
+        "视觉差异化",
+        "卖点竞争力",
+        "信息可读性",
+        "信任与转化",
+        "平台适配"
+      ],
+      "dimensions": [
+        {
+          "code": "product_clarity",
+          "name": "商品识别",
+          "weight": 18
+        },
+        {
+          "code": "visual_differentiation",
+          "name": "视觉差异化",
+          "weight": 18
+        },
+        {
+          "code": "selling_point_competitiveness",
+          "name": "卖点竞争力",
+          "weight": 18
+        },
+        {
+          "code": "information_readability",
+          "name": "信息可读性",
+          "weight": 16
+        },
+        {
+          "code": "trust_conversion",
+          "name": "信任与转化",
+          "weight": 15
+        },
+        {
+          "code": "platform_fit",
+          "name": "平台适配",
+          "weight": 15
+        }
+      ]
+    },
+    {
+      "code": "default_reference_clone_score",
+      "name": "参考仿制质量评分",
+      "total_score": 100,
+      "source_types": [
+        "image_upload"
+      ],
+      "report_sections": [
+        "综合评分",
+        "商品保真",
+        "版式借鉴",
+        "风格一致",
+        "内容合规",
+        "视觉质量",
+        "商业可用性"
+      ],
+      "dimensions": [
+        {
+          "code": "product_fidelity",
+          "name": "商品保真",
+          "weight": 22
+        },
+        {
+          "code": "layout_similarity",
+          "name": "版式借鉴",
+          "weight": 18
+        },
+        {
+          "code": "style_consistency",
+          "name": "风格一致",
+          "weight": 15
+        },
+        {
+          "code": "content_compliance",
+          "name": "内容合规",
+          "weight": 18
+        },
+        {
+          "code": "visual_quality",
+          "name": "视觉质量",
+          "weight": 15
+        },
+        {
+          "code": "commercial_usability",
+          "name": "商业可用性",
+          "weight": 12
+        }
+      ]
+    },
+    {
+      "code": "default_video_cover_score",
+      "name": "短视频封面评分",
+      "total_score": 100,
+      "source_types": [
+        "image_upload"
+      ],
+      "report_sections": [
+        "综合评分",
+        "首屏吸引力",
+        "主体识别",
+        "信息可读性",
+        "构图与情绪",
+        "平台适配",
+        "品牌一致性"
+      ],
+      "dimensions": [
+        {
+          "code": "attention_capture",
+          "name": "首屏吸引力",
+          "weight": 22
+        },
+        {
+          "code": "subject_recognition",
+          "name": "主体识别",
+          "weight": 20
+        },
+        {
+          "code": "message_readability",
+          "name": "信息可读性",
+          "weight": 18
+        },
+        {
+          "code": "composition_emotion",
+          "name": "构图与情绪",
+          "weight": 15
+        },
+        {
+          "code": "platform_fit",
+          "name": "平台适配",
+          "weight": 15
+        },
+        {
+          "code": "brand_consistency",
+          "name": "品牌一致性",
+          "weight": 10
+        }
+      ]
+    }
+  ]
+}

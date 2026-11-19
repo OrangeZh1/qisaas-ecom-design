@@ -1,0 +1,190 @@
+import type { Skill, SkillType } from '@/types'
+
+/** Skill 类型 */
+export const skillTypes: SkillType[] = [
+  { code: 'ecom', name: '电商 Skill', icon: 'i-lucide-shopping-bag' },
+  { code: 'tool', name: '工具 Skill', icon: 'i-lucide-wrench' },
+  { code: 'copy', name: '文案 Skill', icon: 'i-lucide-pen-line' },
+  { code: 'video', name: '视频 Skill', icon: 'i-lucide-clapperboard' },
+  { code: 'ad', name: '广告营销 Skill', icon: 'i-lucide-megaphone' },
+]
+
+export const skillTypeMap: Record<string, SkillType> = Object.fromEntries(
+  skillTypes.map((t) => [t.code, t]),
+)
+
+/** Skill 库 */
+export const skills: Skill[] = [
+  {
+    code: 'main_image',
+    name: '商品主图生成',
+    desc: '多角度成套主图，统一灯光与背景',
+    type: 'ecom',
+    taskType: 'main_image',
+    icon: 'i-lucide-image',
+  },
+  {
+    code: 'long_image',
+    name: '3:4 长主图生成',
+    desc: '移动端长主图，卖点层层递进',
+    type: 'ecom',
+    taskType: 'long_image',
+    icon: 'i-lucide-rectangle-vertical',
+  },
+  {
+    code: 'detail_seg',
+    name: '详情页分段生成',
+    desc: '按预设段落自动拼接详情长图',
+    type: 'ecom',
+    taskType: 'detail_page',
+    icon: 'i-lucide-scroll-text',
+  },
+  {
+    code: 'sku_recolor',
+    name: 'SKU 换色',
+    desc: '锁定版型，批量换色出 SKU',
+    type: 'ecom',
+    taskType: 'sku_image',
+    icon: 'i-lucide-palette',
+  },
+  {
+    code: 'size_chart',
+    name: '尺码图生成',
+    desc: '生成清晰尺码表与版型说明',
+    type: 'ecom',
+    taskType: 'size_chart',
+    icon: 'i-lucide-ruler',
+  },
+  {
+    code: 'param_image',
+    name: '参数图生成',
+    desc: '规格参数细节标注图',
+    type: 'ecom',
+    taskType: 'param_image',
+    icon: 'i-lucide-list-checks',
+  },
+  {
+    code: 'bg_replace',
+    name: '背景替换',
+    desc: '一键替换为场景/纯色/氛围背景',
+    type: 'tool',
+    taskType: 'main_image',
+    icon: 'i-lucide-replace',
+  },
+  {
+    code: 'inpaint',
+    name: '局部重绘',
+    desc: '框选区域局部修改与重绘',
+    type: 'tool',
+    taskType: 'main_image',
+    icon: 'i-lucide-brush',
+  },
+  {
+    code: 'sellpoint_copy',
+    name: '卖点文案生成',
+    desc: '提炼卖点，生成图面文案',
+    type: 'copy',
+    taskType: 'custom_material',
+    icon: 'i-lucide-pen-line',
+  },
+  {
+    code: 'translate',
+    name: '多语言翻译',
+    desc: '物料文案多语言本地化',
+    type: 'copy',
+    taskType: 'custom_material',
+    icon: 'i-lucide-languages',
+  },
+  {
+    code: 'title_opt',
+    name: '跨境标题优化',
+    desc: '平台关键词与标题优化',
+    type: 'copy',
+    taskType: 'custom_material',
+    icon: 'i-lucide-search-check',
+  },
+  {
+    code: 'ad_image',
+    name: '直通车图生成',
+    desc: '高点击率广告创意图',
+    type: 'ad',
+    taskType: 'ad_image',
+    icon: 'i-lucide-mouse-pointer-click',
+  },
+  {
+    code: 'banner_gen',
+    name: '平台 Banner 生成',
+    desc: '首页楼层与横幅广告位',
+    type: 'ad',
+    taskType: 'banner',
+    icon: 'i-lucide-panel-top',
+  },
+  {
+    code: 'product_video',
+    name: '产品短视频',
+    desc: '商品展示卖点短视频',
+    type: 'video',
+    taskType: 'product_video',
+    icon: 'i-lucide-video',
+  },
+  {
+    code: 'viral_remix',
+    name: '爆款视频复刻',
+    desc: '上传参考视频，复刻镜头结构与节奏',
+    type: 'video',
+    taskType: 'viral_video_remix',
+    icon: 'i-lucide-flame',
+  },
+  {
+    code: 'product_motion',
+    name: '产品动态展示',
+    desc: '360° 动态与微动效展示',
+    type: 'video',
+    taskType: 'product_video',
+    icon: 'i-lucide-rotate-3d',
+  },
+  {
+    code: 'brand_motion',
+    name: '品牌视觉动画',
+    desc: '品牌 Logo 与视觉动效',
+    type: 'video',
+    taskType: 'product_video',
+    icon: 'i-lucide-wand',
+  },
+  {
+    code: 'flash_ad',
+    name: '快闪广告',
+    desc: '强节奏快闪式广告短片',
+    type: 'ad',
+    taskType: 'product_video',
+    icon: 'i-lucide-zap',
+  },
+  {
+    code: 'splash_ad',
+    name: '开屏广告',
+    desc: 'App 开屏全屏广告',
+    type: 'ad',
+    taskType: 'ad_image',
+    icon: 'i-lucide-smartphone',
+  },
+  {
+    code: 'patch_ad',
+    name: '贴片广告',
+    desc: '视频前贴片广告',
+    type: 'ad',
+    taskType: 'product_video',
+    icon: 'i-lucide-film',
+  },
+  {
+    code: 'feed_ad',
+    name: '信息流广告',
+    desc: '信息流原生广告创意',
+    type: 'ad',
+    taskType: 'ad_image',
+    icon: 'i-lucide-rss',
+  },
+]
+
+export function skillsByType(type: string): Skill[] {
+  return skills.filter((s) => s.type === type)
+}

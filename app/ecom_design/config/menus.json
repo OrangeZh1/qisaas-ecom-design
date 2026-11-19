@@ -1,0 +1,321 @@
+{
+  "app_code": "ecom_design",
+  "menu_extensions": [
+    {
+      "parent_path": "decoration",
+      "title": "PC端",
+      "code": "decorate.pc",
+      "type": "menu",
+      "path": "pc",
+      "component": "app/ecom_design/pc-decoration/index",
+      "permission": "decorate.pc/detail",
+      "params": { "app_code": "ecom_design", "type": 20, "terminal": "pc" },
+      "actions": [
+        { "code": "decorate.pc/edit", "title": "保存并生效" }
+      ]
+    },
+    {
+      "parent_path": "message",
+      "title": "邮箱配置",
+      "code": "app.ecom_design.email_config",
+      "type": "menu",
+      "path": "ecom-design-email-config",
+      "component": "app/ecom_design/email-config/index",
+      "permission": "app.ecom_design.email_config/detail",
+      "actions": [
+        { "code": "app.ecom_design.email_config/save", "title": "保存" },
+        { "code": "app.ecom_design.email_config/view_secret", "title": "查看SMTP密码" }
+      ]
+    }
+  ],
+  "menu_root": {
+    "title": "AI电商设计",
+    "code": "app.ecom_design",
+    "type": "directory",
+    "icon": "Brush",
+    "sort": 6200,
+    "children": [
+      {
+        "title": "电商工作台",
+        "code": "app.ecom_design.dashboard",
+        "type": "menu",
+        "path": "app/ecom_design/dashboard/index",
+        "permission": "app.ecom_design.dashboard/summary",
+        "icon": "DataBoard",
+        "sort": 1000
+      },
+      {
+        "title": "基础配置",
+        "code": "app.ecom_design.base",
+        "type": "directory",
+        "icon": "Setting",
+        "sort": 950,
+        "children": [
+          {
+            "title": "电商平台",
+            "code": "app.ecom_design.platform",
+            "type": "menu",
+            "path": "app/ecom_design/platform/index",
+            "permission": "app.ecom_design.platform/lists",
+            "icon": "Grid",
+            "sort": 300
+          },
+          {
+            "title": "语言配置",
+            "code": "app.ecom_design.language",
+            "type": "menu",
+            "path": "app/ecom_design/language/index",
+            "permission": "app.ecom_design.language/lists",
+            "icon": "Connection",
+            "sort": 200
+          },
+          {
+            "title": "视觉风格",
+            "code": "app.ecom_design.video_style",
+            "type": "menu",
+            "path": "app/ecom_design/video-style/index",
+            "permission": "app.ecom_design.video_style/lists",
+            "icon": "VideoCamera",
+            "sort": 100
+          },
+          {
+            "title": "分析报告水印",
+            "code": "app.ecom_design.analysis_watermark",
+            "type": "menu",
+            "path": "app/ecom_design/analysis-watermark/index",
+            "permission": "app.ecom_design.analysis_watermark/detail",
+            "icon": "Picture",
+            "sort": 50,
+            "actions": [
+              { "code": "app.ecom_design.analysis_watermark/save", "title": "保存配置" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "内容运营",
+        "code": "app.ecom_design.content",
+        "type": "directory",
+        "icon": "Reading",
+        "sort": 925,
+        "children": [
+          {
+            "title": "类目导航",
+            "code": "app.ecom_design.pc_category",
+            "type": "menu",
+            "path": "app/ecom_design/pc-category/index",
+            "permission": "app.ecom_design.pc_category/lists",
+            "icon": "Menu",
+            "sort": 200
+          },
+          {
+            "title": "工具开关",
+            "code": "app.ecom_design.material_type",
+            "type": "menu",
+            "path": "app/ecom_design/material-type/index",
+            "permission": "app.ecom_design.material_type/lists",
+            "icon": "Switch",
+            "sort": 150,
+            "actions": [
+              { "code": "app.ecom_design.material_type/status", "title": "启用或停用" }
+            ]
+          },
+          {
+            "title": "精选案例",
+            "code": "app.ecom_design.showcase_case",
+            "type": "menu",
+            "path": "app/ecom_design/showcase-case/index",
+            "permission": "app.ecom_design.showcase_case/lists",
+            "icon": "PictureRounded",
+            "sort": 100
+          }
+        ]
+      },
+      {
+        "title": "AI配置",
+        "code": "app.ecom_design.ai_config",
+        "type": "directory",
+        "icon": "Cpu",
+        "sort": 900,
+        "children": [
+          {
+            "title": "AI 接口",
+            "code": "app.ecom_design.ai_interface",
+            "type": "menu",
+            "path": "app/ecom_design/ai-interface/index",
+            "permission": "app.ecom_design.ai_interface/lists",
+            "icon": "Key",
+            "sort": 300,
+            "actions": [
+              { "code": "app.ecom_design.ai_interface/view_credential", "title": "查看接口凭据" }
+            ]
+          },
+          {
+            "title": "模型能力",
+            "code": "app.ecom_design.ai_model",
+            "type": "menu",
+            "path": "app/ecom_design/ai-model/index",
+            "permission": "app.ecom_design.ai_model/lists",
+            "icon": "SetUp",
+            "sort": 200
+          },
+          {
+            "title": "场景与模型",
+            "code": "app.ecom_design.ai_scene_assignment",
+            "type": "menu",
+            "path": "app/ecom_design/ai-scene-assignment/index",
+            "permission": "app.ecom_design.ai_scene_assignment/lists",
+            "icon": "Operation",
+            "sort": 100
+          }
+        ]
+      },
+      {
+        "title": "Skill与规则",
+        "code": "app.ecom_design.skill_rules",
+        "type": "directory",
+        "icon": "Guide",
+        "sort": 860,
+        "children": [
+          {
+            "title": "Skill 类型",
+            "code": "app.ecom_design.skill_type",
+            "type": "menu",
+            "path": "app/ecom_design/skill-type/index",
+            "permission": "app.ecom_design.skill_type/lists",
+            "icon": "Menu",
+            "sort": 300
+          },
+          {
+            "title": "Skill 管理",
+            "code": "app.ecom_design.skill",
+            "type": "menu",
+            "path": "app/ecom_design/skill/index",
+            "permission": "app.ecom_design.skill/lists",
+            "icon": "MagicStick",
+            "sort": 200
+          },
+          {
+            "title": "分析能力",
+            "code": "app.ecom_design.score_rule",
+            "type": "menu",
+            "path": "app/ecom_design/score-rule/index",
+            "permission": "app.ecom_design.score_rule/lists",
+            "icon": "DataAnalysis",
+            "sort": 100
+          }
+        ]
+      },
+      {
+        "title": "运营任务",
+        "code": "app.ecom_design.operations",
+        "type": "directory",
+        "icon": "Tickets",
+        "sort": 850,
+        "children": [
+          {
+            "title": "图片任务",
+            "code": "app.ecom_design.generation_image",
+            "type": "menu",
+            "path": "app/ecom_design/generation-image/index",
+            "permission": "app.ecom_design.generation_image/lists",
+            "icon": "Picture",
+            "sort": 400
+          },
+          {
+            "title": "视频任务",
+            "code": "app.ecom_design.generation_video",
+            "type": "menu",
+            "path": "app/ecom_design/generation-video/index",
+            "permission": "app.ecom_design.generation_video/lists",
+            "icon": "VideoPlay",
+            "sort": 300
+          },
+          {
+            "title": "分析任务",
+            "code": "app.ecom_design.analysis_task",
+            "type": "menu",
+            "path": "app/ecom_design/analysis-task/index",
+            "permission": "app.ecom_design.analysis_task/lists",
+            "icon": "DataAnalysis",
+            "sort": 200
+          }
+        ]
+      },
+      {
+        "title": "用户管理",
+        "code": "app.ecom_design.user_management",
+        "type": "directory",
+        "icon": "User",
+        "sort": 825,
+        "children": [
+          {
+            "title": "用户账户",
+            "code": "app.ecom_design.user",
+            "type": "menu",
+            "path": "app/ecom_design/user/index",
+            "permission": "app.ecom_design.user/lists",
+            "icon": "UserFilled",
+            "sort": 500,
+            "actions": [
+              { "code": "app.ecom_design.user/add", "title": "创建用户" },
+              { "code": "app.ecom_design.user/edit", "title": "编辑用户" },
+              { "code": "app.ecom_design.user/delete", "title": "删除用户" },
+              { "code": "app.ecom_design.user/detail", "title": "查看详情" },
+              { "code": "app.ecom_design.user/save_package", "title": "调整套餐" },
+              { "code": "app.ecom_design.user/save_quota", "title": "调整额度" },
+              { "code": "app.ecom_design.user/grant_credit", "title": "发放积分" },
+              { "code": "app.ecom_design.user/adjust_credit", "title": "自定义调整积分" },
+              { "code": "app.ecom_design.user/save_balance", "title": "调整余额" }
+            ]
+          },
+          {
+            "title": "积分流水",
+            "code": "app.ecom_design.credit_log",
+            "type": "menu",
+            "path": "app/ecom_design/credit-log/index",
+            "permission": "app.ecom_design.credit_log/lists",
+            "icon": "Coin",
+            "sort": 400
+          }
+        ]
+      },
+      {
+        "title": "套餐管理",
+        "code": "app.ecom_design.package_management",
+        "type": "directory",
+        "icon": "Goods",
+        "sort": 815,
+        "children": [
+          {
+            "title": "套餐列表",
+            "code": "app.ecom_design.package",
+            "type": "menu",
+            "path": "app/ecom_design/user-package/index",
+            "permission": "app.ecom_design.package/lists",
+            "icon": "Goods",
+            "sort": 300
+          },
+          {
+            "title": "套餐订单",
+            "code": "app.ecom_design.package_order",
+            "type": "menu",
+            "path": "app/ecom_design/package-order/index",
+            "permission": "app.ecom_design.package_order/lists",
+            "icon": "Document",
+            "sort": 200
+          },
+          {
+            "title": "卡密管理",
+            "code": "app.ecom_design.card_code",
+            "type": "menu",
+            "path": "app/ecom_design/card-code/index",
+            "permission": "app.ecom_design.card_code/lists",
+            "icon": "Ticket",
+            "sort": 100
+          }
+        ]
+      }
+    ]
+  }
+}

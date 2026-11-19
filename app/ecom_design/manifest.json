@@ -1,0 +1,127 @@
+{
+  "schema_version": "1.0",
+  "module_type": "app",
+  "product_code": "qisaas",
+  "code": "ecom_design",
+  "name": "AI电商设计",
+  "app_code": "ecom_design",
+  "app_name": "AI电商设计",
+  "icon": "resource/image/ecom_design/icon.png",
+  "version": "1.6.4",
+  "phase": "v1_admin_closure",
+  "description": "AI电商设计覆盖内容运营、用户、套餐与积分方案、方案订单、卡密、客户独立额度、基础资料、邮箱配置、AI接口模型和电商任务中心；PC 已支持登录、购买、支付、卡密兑换与真实 AI 执行，任务按套餐额度优先、积分兜底结算。",
+  "decorate_types": {
+    "20": "PC首页"
+  },
+  "pc": {
+    "defaults": {
+      "site_title": "AI电商设计",
+      "site_desc": "面向电商主图、详情页、SKU、推广图与短视频的一站式 AI 创作工作台。",
+      "site_keywords": "AI电商设计,商品主图,详情页,SKU,电商短视频",
+      "hero_badge": "AI 电商创作工作台",
+      "hero_title": "AI 电商设计 PC 端",
+      "hero_desc": "PC 页面内容与样式由独立的 PC 自定义装修维护。"
+    },
+    "page_meta": {
+      "title": "AI电商设计",
+      "description": "面向电商主图、详情页、SKU、推广图与短视频的一站式 AI 创作工作台。",
+      "keywords": "AI电商设计,商品主图,详情页,SKU,电商短视频"
+    },
+    "capabilities": {
+      "ui_title": "AI电商设计 PC站点配置",
+      "ui_description": "维护站点基础信息、访问入口和分离部署；首页内容、侧边栏与底部品牌区在 PC 首页装修中维护。",
+      "allowed_tabs": [
+        "base"
+      ],
+      "decoration_entry": {
+        "path": "/decoration/pc",
+        "query": {
+          "app_code": "ecom_design",
+          "type": 20,
+          "terminal": "pc"
+        },
+        "title": "PC 首页内容装修",
+        "description": "首屏、业务区块、侧边栏和底部品牌区统一在可视化装修中维护。",
+        "button_text": "进入首页装修"
+      },
+      "editor_profile": "decoration",
+      "hide_copyright": true,
+      "hidden_fields": [
+        "site_logo",
+        "site_favicon",
+        "hero_badge",
+        "hero_title",
+        "hero_desc",
+        "default_theme",
+        "sidebar_default"
+      ]
+    }
+  },
+  "console_commands": {
+    "ecom_design:ai-worker": "app\\ecom_design\\command\\AiWorker"
+  },
+  "entitlement": {
+    "required_app_code": "ecom_design",
+    "deny_when_unauthorized": true,
+    "guard_points": [
+      "app_list",
+      "app_install",
+      "app_update",
+      "tenant_open",
+      "pc_entry",
+      "api_request"
+    ]
+  },
+  "runtime": {
+    "framework_entry": "/app/ecom_design/{tenant_sn}/",
+    "public_dir": "public/app/ecom_design/",
+    "entry_file": "由既有 PC 端 UI 提供",
+    "standalone_config": "由既有 PC 端 UI 提供",
+    "api_prefix": "/api/app.ecom_design.",
+    "tenant_api_prefix": "/tenantapi/app.ecom_design.",
+    "user_api_phase": "real_ai_generation_enabled",
+    "real_ai_enabled": true,
+    "credit_charging_enabled": true
+  },
+  "install": {
+    "sql": [
+      "database/install.sql"
+    ],
+    "menus": [
+      "config/menus.json"
+    ],
+    "permissions": [
+      "config/permissions.json"
+    ],
+    "skill_types": [
+      "config/skill-types.json"
+    ],
+    "scoring_rules": [
+      "config/scoring-rules.json"
+    ]
+  },
+  "phase1_capabilities": [
+    "应用目录和 manifest",
+    "后台菜单、权限和 app_menu 关联闭环",
+    "用户与方案：用户账户、套餐与积分方案、方案订单、卡密、客户独立额度和积分流水",
+    "基础配置：电商平台、语言配置、行业分类",
+    "用户登录与邮箱：用户名、手机号或邮箱密码登录，租户 SMTP 配置",
+    "PC端设置：大类与子类目导航、精选案例，子类目映射既有行业配置",
+    "电商物料与规格：物料类型、图片/视频规格、视频风格、详情页模块、卖点标签",
+    "AI接口与模型：接口配置、模型管理、场景分配",
+    "Skill与规则：Skill 类型、Skill 管理、分析能力",
+    "电商任务中心：参考素材、分析任务、来源、结果和评分规则表",
+    "用户侧 API：真实 AI 任务按套餐额度优先、积分兜底完成预占、结算和失败退款"
+  ],
+  "phase2_reserved_capabilities": [
+    "reference_clone",
+    "main_image_predict",
+    "detail_page_analyze",
+    "store_image_analyze"
+  ],
+  "packaging": {
+    "package_hash_algorithm": "sha256",
+    "package_hash_generated_during_packaging": true,
+    "customer_package_must_exclude_unauthorized_plaintext_apps": true
+  }
+}

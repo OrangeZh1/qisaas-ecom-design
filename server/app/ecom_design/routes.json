@@ -1,0 +1,19 @@
+[
+  { "title": "PC 首页", "page": "/" },
+  { "title": "商品类目", "page": "/categories" },
+  { "title": "AI 工具", "page": "/tools" },
+  { "title": "AI 智能抠图", "page": "/tools/background-remove" },
+  { "title": "AI 换装工作台", "page": "/tools/ai-fashion" },
+  { "title": "页面分析打分", "page": "/analysis" },
+  { "title": "精选案例详情", "page": "/cases/:code" },
+  { "title": "主图工作室", "page": "/studio/image" },
+  { "title": "详情页工作室", "page": "/studio/detail" },
+  { "title": "SKU 套图工作室", "page": "/studio/sku" },
+  { "title": "推广图工作室", "page": "/studio/promo" },
+  { "title": "Banner 工作室", "page": "/studio/banner" },
+  { "title": "短视频工作室", "page": "/studio/video" },
+  { "title": "竞品复刻工作室", "page": "/studio/replica" },
+  { "title": "作品库", "page": "/works" },
+  { "title": "生成历史（兼容）", "page": "/history" },
+  { "title": "用户中心", "page": "/account" }
+]

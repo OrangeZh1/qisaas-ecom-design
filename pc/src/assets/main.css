@@ -1,0 +1,144 @@
+@import 'tailwindcss';
+@import '@nuxt/ui';
+
+/* 字体：西文 Inter（index.html 加载），中文回退到系统优质黑体 */
+@theme {
+  --font-sans:
+    'Inter', system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
+    'Source Han Sans SC', 'Noto Sans CJK SC', 'Hiragino Sans GB', sans-serif;
+}
+
+/* 主题主色 = 近黑墨色（比纯黑更柔、更高级）；深色模式反相为近白。
+   组件统一引用 primary 语义色（--ui-primary），这里覆盖即可全局生效。 */
+:root {
+  --ui-primary: #111113;
+  --app-scrollbar-track: rgb(148 163 184 / 0.18);
+  --app-scrollbar-thumb: rgb(51 65 85 / 0.76);
+  --app-scrollbar-thumb-hover: rgb(15 23 42 / 0.92);
+}
+.dark {
+  --ui-primary: #fafafa;
+  --app-scrollbar-track: rgb(148 163 184 / 0.16);
+  --app-scrollbar-thumb: rgb(203 213 225 / 0.72);
+  --app-scrollbar-thumb-hover: rgb(248 250 252 / 0.92);
+}
+
+/* Tailwind v4 把 button/[role=button] 的默认光标改成了 default（箭头）。
+   全站恢复：可点击元素显示手型、禁用显示禁止。a[href]/RouterLink 浏览器默认已是 pointer。
+   放在 base 层，Nuxt UI 个别组件显式设的 cursor-*（utilities 层）仍可覆盖。 */
+@layer base {
+  /* 全局字体 + 抗锯齿，让文字更细腻 */
+  html {
+    font-family: var(--font-sans);
+    /* 弹层锁定 body 滚动时保留滚动条槽位，避免固定容器（ScrollSmoother wrapper）因视口变宽而横跳 */
+    scrollbar-gutter: stable;
+  }
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    width: 10px;
+  }
+  html::-webkit-scrollbar-track,
+  body::-webkit-scrollbar-track {
+    background: var(--app-scrollbar-track);
+  }
+  html::-webkit-scrollbar-thumb,
+  body::-webkit-scrollbar-thumb {
+    min-height: 64px;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: var(--app-scrollbar-thumb);
+    background-clip: content-box;
+  }
+  html::-webkit-scrollbar-thumb:hover,
+  body::-webkit-scrollbar-thumb:hover {
+    background-color: var(--app-scrollbar-thumb-hover);
+  }
+  /* 窗口级滚动布局（ScrollSmoother）：背景由 body 承载，滚动条在窗口上 */
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--ui-bg-muted);
+  }
+  .dark body {
+    background-color: #0b1120;
+  }
+  /* focus-visible ring-offset 默认为白色，暗色画布上会出现白圈；统一跟随页面底色 */
+  * {
+    --tw-ring-offset-color: var(--ui-bg-muted);
+  }
+  .dark * {
+    --tw-ring-offset-color: #0b1120;
+  }
+  /* 文本选区：品牌琥珀色，细节处呼应点缀色 */
+  ::selection {
+    background-color: rgb(251 146 60 / 0.3);
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled),
+  [role='tab'],
+  [role='radio'],
+  [role='switch'],
+  [role='menuitem'],
+  [role='option'],
+  summary,
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled,
+  [role='button'][aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}
+
+/* 桌面端使用应用内可见、可拖动的 PageScrollRail，避免 Windows 的系统滚动条
+   因自动隐藏或标准属性覆盖 WebKit 样式而只剩空白槽。移动端继续使用原生滚动。 */
+@media (min-width: 1024px) {
+  html.page-scroll-rail-ready,
+  html.page-scroll-rail-ready body {
+    scrollbar-width: none;
+  }
+  html.page-scroll-rail-ready {
+    scrollbar-gutter: auto;
+  }
+  html.page-scroll-rail-ready::-webkit-scrollbar,
+  html.page-scroll-rail-ready body::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
+/* 极淡颗粒噪点：给整页画布叠一层细微胶片质感，提升高级感（纯装饰、不挡交互）。
+   fixed 覆盖视口：外壳高度由 fixed 子元素构成（ScrollSmoother），absolute 会塌陷。
+   z-40 盖过应用内所有内容（侧栏 z-20、浮动按钮 z-30）；弹层 teleport 到 body 且
+   #app 有 isolate，不会被噪点覆盖 —— 与改造前「整页画布叠一层」语义一致。 */
+.app-grain::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+/* 资产占位「设计画布」纹理 —— 取代彩色渐变占位块（去 AI 味）。
+   用固定中性点色，明暗两种背景下都保持低调可见。 */
+.canvas-grid {
+  background-image: radial-gradient(rgb(113 113 122 / 0.22) 1px, transparent 1px);
+  background-size: 13px 13px;
+  background-position: center;
+}
+
+/* 组件渐入（v-reveal）与页面切换现由 GSAP 驱动（src/directives/reveal.ts、App.vue），
+   reduced-motion 分支在 JS 侧处理；此处仅保留对纯 CSS hover 过渡的全局约束。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

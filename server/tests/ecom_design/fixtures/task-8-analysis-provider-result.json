@@ -1,0 +1,70 @@
+{
+  "task_id": 1,
+  "task_no": "DEMO-001",
+  "output": {
+    "total_score": 5.2,
+    "dimension_scores": {
+      "首屏承接": 6,
+      "信息架构": 7,
+      "卖点与证据": 5,
+      "场景表达": 4,
+      "材质细节": 3,
+      "规格参数": 2,
+      "对比模块": 2,
+      "信任保障": 2,
+      "品牌一致性": 8,
+      "移动端可读性": 5
+    },
+    "structure_summary": "此处是虚构的合成商品图示例。",
+    "optimization_advice": [
+      {
+        "priority": 1,
+        "suggestion": "核实该观察，再调整示例商品图的表达。",
+        "evidence": "首屏主体边缘与背景相近"
+      },
+      {
+        "priority": 2,
+        "suggestion": "先核实 30% 的示例标签是否有依据。",
+        "evidence": "示例标签含有30%和ISO认证文字"
+      },
+      {
+        "priority": 3,
+        "suggestion": "核实该观察，再调整示例商品图的表达。",
+        "evidence": "规格表字体较小"
+      },
+      {
+        "priority": 4,
+        "suggestion": "核实该观察，再调整示例商品图的表达。",
+        "evidence": "示意图中两张图片的留白不同"
+      },
+      {
+        "priority": 5,
+        "suggestion": "核实该观察，再调整示例商品图的表达。",
+        "evidence": "页面没有尺寸说明"
+      },
+      {
+        "priority": 6,
+        "suggestion": "核实该观察，再调整示例商品图的表达。",
+        "evidence": "页面未提供对比信息"
+      },
+      {
+        "priority": 7,
+        "suggestion": "核实该观察，再调整示例商品图的表达。",
+        "evidence": "页面缺乏材质说明"
+      },
+      {
+        "priority": 8,
+        "suggestion": "核实该观察，再调整示例商品图的表达。",
+        "evidence": "页面未展示包装信息"
+      },
+      {
+        "priority": 9,
+        "suggestion": "核实该观察，再调整示例商品图的表达。",
+        "evidence": "桌面端截图无法确认移动端可读性"
+      }
+    ],
+    "clone_prompt": "白色杯子与灰色背景",
+    "negative_prompt": "去除多余文字",
+    "risk_summary": "示例观察需要核实。"
+  }
+}

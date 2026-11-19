@@ -1,0 +1,41 @@
+html,
+body {
+  width: 200px;
+  height: 200px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.impowerBox {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  overflow: hidden;
+  line-height: 1.4;
+}
+
+.impowerBox .title,
+.impowerBox .info,
+.impowerBox .status,
+.impowerBox .status_icon {
+  display: none;
+}
+
+.impowerBox .qrcode {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 180px;
+  height: 180px;
+  margin: 0;
+  border: 0;
+  transform: translate(-50%, -50%);
+}
+
+.impowerBox .qrcode img {
+  display: block;
+  width: 180px;
+  height: 180px;
+}

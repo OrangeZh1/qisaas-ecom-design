@@ -1,0 +1,159 @@
+{
+  "app_code": "ecom_design",
+  "skill_types": [
+    {
+      "code": "tool",
+      "name": "工具 Skill",
+      "task_kind": "image",
+      "business": "电商工具",
+      "phase1_status": "active",
+      "source_types": [
+        "model_image",
+        "garment_images",
+        "background_reference"
+      ],
+      "source_count_min": 1,
+      "source_count_max": 5,
+      "risk_policy": "仅处理当前用户拥有的受控人物与服装图片；换装保持人物身份，换背景只改背景，动作裂变只改姿态。"
+    },
+    {
+      "code": "reference_clone",
+      "name": "参考仿制",
+      "task_kind": "image",
+      "business": "电商设计",
+      "phase1_status": "reserved_api_contract",
+      "source_types": [
+        "product_image",
+        "reference_images"
+      ],
+      "risk_policy": "只复刻版式、构图、风格、模块结构和营销表达，不复制 Logo、水印、品牌文案或人物肖像。"
+    },
+    {
+      "code": "main_image_predict",
+      "name": "主图预测",
+      "task_kind": "analysis",
+      "business": "电商设计",
+      "phase1_status": "reserved_api_contract",
+      "score_rule_code": "default_main_image_prediction",
+      "source_types": [
+        "image_upload"
+      ],
+      "source_count_min": 1,
+      "source_count_max": 1
+    },
+    {
+      "code": "detail_page_analyze",
+      "name": "详情页分析",
+      "task_kind": "analysis",
+      "business": "跨境电商",
+      "phase1_status": "reserved_api_contract",
+      "score_rule_code": "default_detail_page_score",
+      "source_types": [
+        "image_upload",
+        "public_url"
+      ],
+      "source_type_limits": {
+        "image_upload": 10,
+        "public_url": 1
+      },
+      "exclusive_source_types": true,
+      "source_count_min": 1,
+      "source_count_max": 10,
+      "url_policy": "每次仅支持 1 个无需登录、验证码或 Cookie 的公开图片 URL，不能与上传图片混用且不抓取 HTML 页面；需要更多素材时请上传图片。"
+    },
+    {
+      "code": "store_image_analyze",
+      "name": "店铺图片分析",
+      "task_kind": "analysis",
+      "business": "广告营销",
+      "phase1_status": "reserved_api_contract",
+      "score_rule_code": "default_store_visual_score",
+      "source_types": [
+        "image_upload"
+      ],
+      "source_count_min": 3,
+      "source_count_max": 10
+    },
+    {
+      "code": "ad_creative_analyze",
+      "name": "广告创意效果分析",
+      "task_kind": "analysis",
+      "business": "广告营销",
+      "phase1_status": "reserved_api_contract",
+      "score_rule_code": "default_ad_creative_score",
+      "source_types": [
+        "image_upload"
+      ],
+      "source_count_min": 1,
+      "source_count_max": 10
+    },
+    {
+      "code": "competitor_compare_analyze",
+      "name": "竞品视觉对比分析",
+      "task_kind": "analysis",
+      "business": "电商设计",
+      "phase1_status": "reserved_api_contract",
+      "score_rule_code": "default_competitor_compare_score",
+      "source_types": [
+        "image_upload"
+      ],
+      "source_count_min": 2,
+      "source_count_max": 2,
+      "source_roles": [
+        "own_material",
+        "competitor_material"
+      ]
+    },
+    {
+      "code": "reference_clone_analyze",
+      "name": "参考仿制质量分析",
+      "task_kind": "analysis",
+      "business": "电商设计",
+      "phase1_status": "reserved_api_contract",
+      "score_rule_code": "default_reference_clone_score",
+      "source_types": [
+        "image_upload"
+      ],
+      "source_count_min": 3,
+      "source_count_max": 3,
+      "source_roles": [
+        "product_image",
+        "reference_image",
+        "generated_result"
+      ]
+    },
+    {
+      "code": "video_cover_analyze",
+      "name": "短视频封面分析",
+      "task_kind": "analysis",
+      "business": "内容营销",
+      "phase1_status": "reserved_api_contract",
+      "score_rule_code": "default_video_cover_score",
+      "source_types": [
+        "image_upload"
+      ],
+      "source_count_min": 1,
+      "source_count_max": 1
+    },
+    {
+      "code": "ecommerce_page_analyze",
+      "name": "电商页面综合分析",
+      "task_kind": "analysis",
+      "business": "电商设计",
+      "phase1_status": "reserved_api_contract",
+      "score_rule_code": "default_ecommerce_page_score",
+      "source_types": [
+        "image_upload",
+        "public_url"
+      ],
+      "source_type_limits": {
+        "image_upload": 10,
+        "public_url": 1
+      },
+      "exclusive_source_types": true,
+      "source_count_min": 1,
+      "source_count_max": 10,
+      "url_policy": "每次仅支持 1 个无需登录、验证码或 Cookie 的公开图片 URL，不能与上传图片混用且不抓取 HTML 页面；需要更多素材时请上传图片。"
+    }
+  ]
+}

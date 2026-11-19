@@ -1,0 +1,65 @@
+diff --git a/app/ecom_design/manifest.json b/app/ecom_design/manifest.json
+index 2d54018d6f249ce2365123609dc73dc912f23d66..7a9169fdafe1026ef5348b7ffec828d4579d3a8f 100644
+--- a/app/ecom_design/manifest.json
++++ b/app/ecom_design/manifest.json
+@@ -60,18 +60,6 @@
+   "console_commands": {
+     "ecom_design:ai-worker": "app\\ecom_design\\command\\AiWorker"
+   },
+-  "entitlement": {
+-    "required_app_code": "ecom_design",
+-    "deny_when_unauthorized": true,
+-    "guard_points": [
+-      "app_list",
+-      "app_install",
+-      "app_update",
+-      "tenant_open",
+-      "pc_entry",
+-      "api_request"
+-    ]
+-  },
+   "runtime": {
+     "framework_entry": "/app/ecom_design/{tenant_sn}/",
+     "public_dir": "public/app/ecom_design/",
+@@ -123,5 +111,6 @@
+     "package_hash_algorithm": "sha256",
+     "package_hash_generated_during_packaging": true,
+     "customer_package_must_exclude_unauthorized_plaintext_apps": true
+-  }
++  },
++  "edition": "community"
+ }
+diff --git a/server/app/api/logic/app/ecom_design/AppDataLogic.php b/server/app/api/logic/app/ecom_design/AppDataLogic.php
+index 23525299c0dd9986a62a8715c91fa15d2dd65069..3f0c56f265a503ce712cb07397809dd8ae254d54 100644
+--- a/server/app/api/logic/app/ecom_design/AppDataLogic.php
++++ b/server/app/api/logic/app/ecom_design/AppDataLogic.php
+@@ -47,7 +47,6 @@ use app\ecom_design\service\TenantDefaultDataService;
+ use app\ecom_design\service\AnalysisWatermarkService;
+ use app\common\service\ConfigService;
+ use app\common\service\FileService;
+-use app\common\service\QiAuthService;
+ use think\facade\Db;
+ 
+ class AppDataLogic extends BaseLogic
+@@ -81,19 +80,8 @@ class AppDataLogic extends BaseLogic
+             return false;
+         }
+ 
+-        if (!class_exists(QiAuthService::class) || !method_exists(QiAuthService::class, 'verifyAppCode')) {
+-            self::setError('中央授权服务未提供应用独立授权校验');
+-            return false;
+-        }
+-
+-        try {
+-            $verify = (new QiAuthService())->verifyAppCode('ecom_design');
+-        } catch (\Throwable $e) {
+-            self::setError('中央授权校验暂不可用，请联系平台管理员');
+-            return false;
+-        }
+-        if (empty($verify['status'])) {
+-            self::setError((string)($verify['message'] ?? '') ?: 'AI电商设计未获得中央授权');
++        if (!\app\common\service\CommunityCatalog::has('ecom_design')) {
++            self::setError('本机未安装电商设计社区模块');
+             return false;
+         }
+         return true;
