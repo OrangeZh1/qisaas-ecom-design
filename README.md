@@ -1,6 +1,14 @@
 # AI 电商设计
 
-AI 电商设计是启承服务面向 [QiSaaS 框架](https://github.com/OrangeZh1/Qi-Saas) 开发的电商物料应用。用户在商品主图、详情页和 SKU 工作台提交素材，确认生成方案后创建任务，再到作品库查看结果。框架由启承服务基于 [likeadmin PHP-SaaS 多租户版](https://gitee.com/likeadmin/likeadmin_php_saas) 二次开发。
+AI 电商设计是启承服务面向 [QiSaaS 框架](https://github.com/OrangeZh1/qisaas) 开发的电商物料应用。用户在商品主图、详情页和 SKU 工作台提交素材，确认生成方案后创建任务，再到作品库查看结果。框架由启承服务基于 [likeadmin PHP-SaaS 多租户版](https://gitee.com/likeadmin/likeadmin_php_saas) 二次开发。
+
+## 项目入口
+
+| 项目 | GitHub | Gitee | 开发文档与使用教程 |
+| --- | --- | --- | --- |
+| QiSaaS 多租户框架 | [qisaas](https://github.com/OrangeZh1/qisaas) | [qisaas](https://gitee.com/Orangzh1/qisaas) | [阅读文档](https://docs.mcent.cn/qisaas/development) |
+| Image2 图片与视频创作 | [qisaas-image2](https://github.com/OrangeZh1/qisaas-image2) | [qisaas-image2](https://gitee.com/Orangzh1/qisaas-image2) | [阅读文档](https://docs.mcent.cn/image2/introduction) |
+| AI 电商设计 | [qisaas-ecom-design](https://github.com/OrangeZh1/qisaas-ecom-design) | [qisaas-ecom-design](https://gitee.com/Orangzh1/qisaas-ecom-design) | [阅读文档](https://docs.mcent.cn/ecom-design/introduction) |
 
 ## 从哪里开始
 
@@ -13,7 +21,7 @@ AI 电商设计是启承服务面向 [QiSaaS 框架](https://github.com/OrangeZh
 
 运行应用需要对应版本的框架、已开通应用的测试租户和可用的模型。PC 端可在 `pc/` 内执行 `npm ci` 和 `npm run dev`。要修改商品主图表单，从 `pc/src/views/studio/ImageStudioView.vue` 找到共用的 `GenerationStudio.vue`，沿 `pc/src/services/ecomDesign.ts` 核对请求字段与服务端校验。
 
-完成改动后在 `pc/` 执行 `npm run build`。与参考图输入或模型配置有关的变更分别运行 `npm run test:generation-inputs`、`npm run test:scene-model`；联调时检查预览费用、实际任务归属和作品结果。[开发文档与使用教程](https://docs.mcent.cn/qisaas/development)
+完成改动后在 `pc/` 执行 `npm run build`。与参考图输入或模型配置有关的变更分别运行 `npm run test:generation-inputs`、`npm run test:scene-model`；联调时检查预览费用、实际任务归属和作品结果。[开发文档与使用教程](https://docs.mcent.cn/ecom-design/introduction)
 
 ## 使用开发 Skill
 
