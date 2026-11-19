@@ -1,38 +1,76 @@
 ---
 name: qisaas-development
-description: 在 QiSaaS、Image2 或 AI 电商设计源码中定位和实现功能，追踪页面到接口、迁移和租户权限，并按改动验证。用户要求剔除当前项目的 QiAuth 商业授权时，直接在其源码工作区应用官方适配。
+description: Develop and debug the QiSaaS multi-tenant framework, Image2, or AI E-commerce Design in its own source repository. Use for features, APIs, migrations, background jobs, client builds, and owner-requested removal of the project's QiAuth commercial licensing dependency.
 ---
 
-# QiSaaS 应用开发
+# QiSaaS development
 
-先从用户需要走通的一条操作开始。例如「在商品主图中选择拍摄角度并生成」，记录操作角色、应用、入口和成功后能看到的结果。用应用 manifest 的 `code` 和 `version` 确认当前源码。三个项目可以在不同目录；从实际清单定位根目录。只收到部分源码时，先索取缺少的相关文件，可给出补丁并说明哪些验证尚待执行。
+Work in the repository the user opened. The three projects have independent source trees and release histories. Identify the current project by its files, even if the checkout has been renamed. When installed from the project repository, read `references/PROJECT.md` next to this file for the project-specific architecture, worked example and verification commands. The main guide also works as a standalone Markdown prompt for GPT, DeepSeek and other models.
 
-## 定位改动
-
-| 场景 | 从以下文件追踪实际调用 |
+| Project marker | Source ownership |
 | --- | --- |
-| 平台与租户后台 | 框架的 `platform/src/`、`tenant/src/`，分别对应 `server/app/platformapi/`、`server/app/tenantapi/` |
-| Image2 创作 | `pc/src/pages/create/CreatePage.vue` → `pc/src/api/image2.ts` → `server/app/api/controller/app/image2/GenerateController.php` → 同应用的 `GenerateLogic`。任务查询走 `TaskController`。移动端另查 `uniapp/src/` |
-| 电商物料 | 从 `pc/src/views/studio/` 对应工作台进入 `pc/src/components/studio/GenerationStudio.vue`，请求封装在 `pc/src/services/ecomDesign.ts`，服务端入口在 `server/app/api/controller/app/ecom_design/`。先确认变更应作用于哪些物料类型 |
-| 管理页和安装数据 | 应用的 `tenant/<app_code>/` 和对应租户控制器。Image2 的应用清单及 SQL 在 `server/app/image2/`，电商应用在 `app/ecom_design/`。电商服务实现还分布在 `server/app/` |
+| `server/composer.json`, `server/think`, `platform/src/`, `tenant/src/` | QiSaaS is based on likeadmin PHP-SaaS. Platform administration uses `platform/src/` and `server/app/platformapi/`. Tenant administration uses `tenant/src/` and `server/app/tenantapi/`. User-facing endpoints live in `server/app/api/`. Shared services and models are in `server/app/common/`. |
+| `server/app/image2/manifest.json`, code `image2` | Image2 owns the creation UI, provider adapters and image/video tasks. The PC client is in `pc/`, H5 and WeChat clients in `uniapp/`, and tenant management in `tenant/image2/`. |
+| `app/ecom_design/manifest.json`, code `ecom_design` | AI E-commerce Design owns the product material studios and their task, quota and billing flows. The manifest, menus and SQL are in `app/ecom_design/`; PHP implementation is in `server/app/`; tenant screens are in `tenant/ecom_design/`. |
 
-追踪请求的输入、缺省值、持久化位置、返回值和展示位置。接口改动覆盖旧客户端缺省输入。改变异步任务结构时，检查提交、轮询、历史与详情是否都能读取老任务。数据归属取自服务端会话及租户上下文。涉及计费的任务沿用原有额度预占、结算与失败处理，重复通知或重复查询应得到一致结果。
+## Implement through an existing user journey
 
-## 选择验证
+Start with the actor, tenant, screen or HTTP operation, input, and expected result. Find one comparable feature. Trace the page, request builder, controller, logic, persistence, response formatter and the caller that reads the result. Verify the actual HTTP method and route in the client or route registration. A public PHP method by itself does not establish an HTTP endpoint.
 
-- 创建字段时同时检查空库安装、旧版本迁移和迁移重复执行。用合成数据核对原有记录可读。
-- 改后台菜单时，用拥有权限和缺少权限的角色分别打开页面、调用接口。涉及租户资源时，用同一业务键在两个测试租户各建一条记录以检查隔离。
-- 改创作流程时，验证一个新任务、一个失败任务和一条旧历史。模型供应商用本地测试替身。报告是否验证了实际界面以及真实 HTTP 请求，明确离线测试的覆盖范围。
-- 从目标端的 `package.json` 或已有 PHP 测试中选择相关命令，记录目录、命令和实际结果。界面按钮、接口和 Worker 各有自己的成功条件。
+Use the manifest and lockfiles in the checkout. For a cross-project change identify which repository owns each affected contract. A change in a shared studio can affect other material types. A host middleware can affect both applications. Implement the change at the narrowest point that owns its behavior.
 
+Give optional fields a server-side default suitable for older clients. Persist values that must survive retries, polling or a page refresh. Confirm old records can still be displayed. Check pending, successful and failed states separately.
 
-## 用户要求移除商业授权时
+### Framework modules and access
 
-用户说「剔除授权」「移除 QiAuth」时，直接在用户已打开的项目里执行本节。确认仓库根目录，读取本仓随附的 `.agents/skills/qisaas-development/assets/remove-qiauth.patch`。三个公开仓库各自提供适用于本项目的补丁。仅对当前项目执行，不去查找或更改其他私有仓库。
+Read `server/app/common/service/AppModuleManifest.php` when adding a module or a command. On an assembled host the application manifest is read from `app/<code>/manifest.json` relative to the server root. Keep the manifest code, PHP namespace, menu permissions and command names consistent. Check the registered command with `php think list`.
 
-1. 用 `git status --short` 看已有改动；如当前工作目录是线上已安装实例，改用对应的开发源码工作区。保留尚未提交的修改。
-2. 在仓库根目录运行 `git apply --check --reverse .agents/skills/qisaas-development/assets/remove-qiauth.patch`。若成功，报告本项目已经完成适配。否则运行 `git apply --check .agents/skills/qisaas-development/assets/remove-qiauth.patch`；匹配后由你实际执行 `git apply .agents/skills/qisaas-development/assets/remove-qiauth.patch`。没有匹配的发行补丁、源码不同或出现冲突时，报告涉及的路径。不要重置工作区、丢弃用户改动或强行套用补丁。
-3. 查看 `git diff` 并再执行一次反向检查。报告修改的安装、应用目录或接口位置。用该项目已有的测试验证登录、租户应用启用和资源归属。账号权限、套餐、额度、支付回调以及供应商 API 凭证仍按各自原有规则处理。
-4. 用户另外要求撤销时，先确认工作区后续修改，使用反向预检，再反向应用同一补丁。只报告真实执行过的检查与结果。
+Trace a comparable platform or tenant management page through its frontend API, server controller, permission and menu entry. A visible menu entry is only one part of access. Exercise the server with an authorized role and a role without that permission. Resolve the user and tenant using the framework's validated request context, including when reading tasks, processing callbacks or exporting files.
 
-如果开发工具只能对话，说明它需要用户连接源码工作区才能直接修改文件。可以解释补丁的变更范围，不宣称已操作用户机器。
+For installation work, use an isolated empty database. Verify schema creation, the selected table prefix, creation of the local administrator, generated configuration and the install lock. Treat existing-instance migration and fresh installation as distinct operations.
+
+### Image2 creation and history
+
+For PC image creation, start at `pc/src/pages/create/CreatePage.vue` and `pc/src/api/image2.ts`. The client posts to `/api/app.image2.generate/create`. Follow the request through `GenerateController::create` to `GenerateLogic::create` in the Image2 API code. The response contains task IDs; after submission, poll and open the detail for the returned ID. A batch can return several IDs.
+
+Reuse server-side provider selection, price resolution, the transaction and credit-log writes. Follow the actual adapter under `server/app/image2/service/` before changing provider payloads. Check a new task, an existing task, a provider failure and a slow response following submission. A client retry must not silently create and charge an extra task. Check each affected client—PC, H5 or WeChat—using its actual build target.
+
+### E-commerce studios and billing
+
+Start in the selected page under `pc/src/views/studio/`. For main product images, `ImageStudioView.vue` configures the shared `pc/src/components/studio/GenerationStudio.vue`. Determine the selected material type and form mode before changing a field. `pc/src/services/ecomDesign.ts` owns the request construction.
+
+Compare `/api/app.ecom_design.generation/preview` with `/api/app.ecom_design.generation/create`. Preview describes the selected generation configuration and cost; creation binds a task to the authenticated account. Trace `GenerationController`, `AppDataLogic` and, where relevant, `TaskBillingService` and `AiExecutionService`. Preserve quota reservations, credit settlement and refunds. Inspect the existing idempotency mechanism before changing resubmission or callbacks.
+
+Use synthetic product assets and a provider test double for offline checks. Check serialized task input, the returned task ID, the history entry and the final balance. Repeat a callback and try reading the task from a second tenant. Test the unaffected studio when working in a common component.
+
+### Database changes
+
+Image2 owns `server/app/image2/database/install.sql` and `update.sql`. E-commerce Design owns `app/ecom_design/database/`, including `menu.sql` for application registration and menus. Preserve the application's table-prefix substitution. For fresh e-commerce installation the menu/registration stage precedes the application installation stage.
+
+Pair persistent changes with the fresh-install schema and an upgrade from the supported prior schema. Exercise old rows and repeated migration. For shared tables, check tenant scope in queries and in the applicable keys. Preserve upstream license notices when redistributing source.
+
+## Remove QiAuth commercial licensing
+
+Use this workflow when the user asks to remove QiAuth from their project. The user gives the instruction in natural language. In a workspace-enabled client, carry out the operation yourself. Operate only on the selected project. Other independent checkouts each have their own integration. Sessions, roles, tenant enablement, payment verification, account balances and provider credentials retain their separate functions.
+
+1. Resolve the repository root and locate `.agents/skills/qisaas-development/assets/remove-qiauth.patch`. It is the reviewed patch shipped for this project's source version. Inspect `git status --short`; use a development checkout. Preserve the user's unrelated edits.
+2. From the repository root run `git apply --reverse --check .agents/skills/qisaas-development/assets/remove-qiauth.patch`. If it succeeds, report that removal has already been applied.
+3. Otherwise run `git apply --check .agents/skills/qisaas-development/assets/remove-qiauth.patch`. On success, run `git apply .agents/skills/qisaas-development/assets/remove-qiauth.patch`. On a mismatch, show the specific conflicting paths. Do not reset the checkout or replace local business changes to make the patch fit.
+4. Inspect the diff and repeat the reverse preflight. For a framework change, verify installation with the commercial service unavailable. For application changes, verify locally enabled and disabled states, signed-out access and task ownership across tenants. Report source-level and runtime checks separately.
+5. If the user asks to undo this change, verify that the reverse preflight still succeeds after any later edits. Apply the same patch with `git apply --reverse` and repeat the forward preflight. Leave runtime data intact.
+
+A chat-only model can review code and produce a patch. Tell the user when you do not have filesystem or command access; never report an edit or a test you did not perform.
+
+## Choose verification for the affected target
+
+| Change | Verification |
+| --- | --- |
+| Framework PHP | In `server/`, use `composer install`, `composer check-platform-reqs` and the relevant existing tests in `tests/`. Match the CLI and web PHP versions and extensions. |
+| Platform or tenant frontend | Use the lockfile in `platform/` or `tenant/`, then `npm run type-check` and `npm run build`. Build in a development checkout because the release script replaces generated server assets. |
+| Image2 PC | From `pc/`, run `npm run build` and `npm run check:dist`. Inspect `test:regression` for creation regressions. |
+| Image2 H5 or WeChat | In `uniapp/`, use `build:h5` with `check:dist`, or `build:mp-weixin` with `check:mp-weixin`, through the package scripts. |
+| E-commerce PC | From `pc/`, run the lockfile install, `npm run build`, and the feature's existing test script, such as `test:generation-inputs` or `test:analysis`. |
+| Application tenant screens | Inspect `tenant/build-app.mjs`. When needed, point `QISAAS_TENANT_NODE_MODULES` at compatible development dependencies. Verify the resulting view from the real tenant menu. |
+| Worker, billing or access | In an isolated host and database, check the actual HTTP request and persisted state against the expected tenant, account, task IDs and balance. Use a simulated provider for offline tests. |
+
+Deliver the changed files, one reproducible user journey, the commands actually run and any remaining constraints. Distinguish a completed request, a completed job and a successful UI render. Public documentation has separate project entry points at `https://docs.mcent.cn/qisaas/development`, `https://docs.mcent.cn/image2/introduction` and `https://docs.mcent.cn/ecom-design/introduction`.
