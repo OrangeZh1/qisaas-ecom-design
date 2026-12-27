@@ -64,6 +64,28 @@ class ProviderParameterGuard
         $schema = AiModelCapabilityService::effectiveSchema($model, $interface);
         $modelDefaults = is_array($schema['defaults'] ?? null) ? $schema['defaults'] : [];
         $sceneRule = self::sceneRule($scene, (string)($model['code'] ?? ''));
+        $slice = null;
+        if (($spec['ratio'] ?? '') === RatioService::SLICE) {
+            $requested = self::canonical('ratio', $params['ratio'] ?? '');
+            if ($requested !== '' && $requested !== RatioService::SLICE) {
+                throw new RuntimeException('所选输出比例与规格不一致');
+            }
+            $target = self::detailSliceTarget($scene, (string)($model['code'] ?? ''), $schema, $spec['detail_specs'] ?? []);
+            if (!$target) {
+                throw new RuntimeException('详情切片缺少可用竖图规格，请为当前场景和模型同时配置 3:4 或 2:3 等竖图比例');
+            }
+            if ($target['ratio'] !== RatioService::SLICE) {
+                $width = self::detailSliceWidth($params, $spec, $sceneRule);
+                $slice = ['ratio' => $target['ratio'], 'spec_code' => $target['code'], 'width' => $width];
+                $spec = $target;
+                $params['ratio'] = $target['ratio'];
+                unset($params['size'], $params['resolution']);
+                // 拼接宽度不参与单段生成。只把已经求交集的分段选项交给下方通用校验。
+                $sceneRule['ratios'] = [$target['ratio']];
+                $sceneRule['sizes'] = $target['sizes'];
+                if (!$target['sizes']) $schema['sizes'] = [];
+            }
+        }
         $detailContext = array_merge([
             'scene_code' => (string)($scene['code'] ?? ''),
             'task_type' => (string)($scene['task_type'] ?? ''),
@@ -80,6 +102,7 @@ class ProviderParameterGuard
         }
         $providerParams = [];
         $providerPolicy = [];
+        if ($slice !== null) $providerPolicy['detail_slice'] = $slice;
         $origins = [];
 
         foreach (self::GROUPS as $group => $key) {
@@ -769,6 +792,88 @@ class ProviderParameterGuard
             if (trim((string)$value) !== '') return true;
         }
         return false;
+    }
+
+    /**
+     * 预览、创建及 PC 选项共用。specs 只接受按编码索引的已启用服务端规格。
+     * 原生 slice 映射优先，其他模型按场景和模型的实际交集选择竖图。
+     */
+    public static function detailSliceTarget(array $scene, string $modelCode, array $schema, array $specs): array
+    {
+        if (($scene['scene_type'] ?? '') !== 'image'
+            || !DetailPageImageService::isDetailRequest(['scene_code' => $scene['code'] ?? ''] + $scene)) {
+            return [];
+        }
+        $rule = self::sceneRule($scene, $modelCode);
+        $ratios = array_column(self::options($schema['ratios'] ?? [], 'ratio'), 'value');
+        $priced = array_column(self::options($rule['ratios'] ?? [], 'ratio'), 'value');
+        $nativeMedia = ($schema['_capability']['source'] ?? '') === AiModelCapabilityService::TT26_REFERENCE_SOURCE;
+        if ($nativeMedia) $ratios = array_intersect($ratios, AiModelCapabilityService::TT26_RATIOS);
+        $enabled = [];
+        $hasSlice = false;
+        foreach (self::decodeList($scene['spec_codes'] ?? []) as $code) {
+            $item = $specs[$code] ?? [];
+            if (($item['kind'] ?? '') !== 'image') continue;
+            $ratio = (string)($item['ratio'] ?? '');
+            if ($ratio === RatioService::SLICE) {
+                $hasSlice = true;
+                continue;
+            }
+            if (!in_array($ratio, $ratios, true) || !RatioService::isValid($ratio, 'image')) continue;
+            if ($priced && $priced !== [RatioService::SLICE] && !in_array($ratio, $priced, true)) continue;
+            [$w, $h] = array_map('floatval', explode(':', $ratio));
+            if ($w < $h) $enabled[$ratio][] = $item;
+        }
+        if (!$hasSlice && ($specs || !empty($scene['spec_codes']))) return [];
+        if (in_array(RatioService::SLICE, $ratios, true)
+            && (!$priced || in_array(RatioService::SLICE, $priced, true))) {
+            return ['ratio' => RatioService::SLICE];
+        }
+
+        $strategy = $schema['_capability']['parameter_strategy'] ?? 'configured';
+        $sizeRule = self::options($rule['sizes'] ?? [], 'size');
+        $segmentSizes = array_values(array_filter($sizeRule, static fn($row) => !str_ends_with($row['value'], 'w')));
+        foreach (array_unique(array_merge(['3:4', '2:3'], array_keys($enabled))) as $ratio) {
+            foreach ($enabled[$ratio] ?? [] as $item) {
+                $sizes = [];
+                if ($strategy !== 'ratio_to_size') {
+                    [$choices] = self::effectiveOptions(['sizes' => $segmentSizes], $schema, $item, 'sizes', 'size');
+                    [$rw, $rh] = array_map('floatval', explode(':', $ratio));
+                    foreach ($choices as $choice) {
+                        $size = $choice['value'];
+                        if (preg_match('/^(\d+)x(\d+)$/D', $size, $m)) {
+                            if ((int)$m[1] * $rh !== (int)$m[2] * $rw) continue;
+                            if ($nativeMedia && ((int)$m[1] % 16 || (int)$m[2] % 16)) continue;
+                        } elseif (($nativeMedia && !in_array($size, ['1k', '2k', '4k'], true))
+                            || (!$nativeMedia && $strategy === 'configured') || str_ends_with($size, 'w')) {
+                            continue;
+                        }
+                        $sizes[] = $choice;
+                    }
+                    // 未声明比例字段的通用图片接口只能用真实像素尺寸表达竖图。
+                    if (!$sizes && ($segmentSizes || (!$nativeMedia && $strategy === 'configured'))) continue;
+                }
+                return ['code' => $item['code'], 'ratio' => $ratio, 'sizes' => $sizes];
+            }
+        }
+        return [];
+    }
+
+    private static function detailSliceWidth(array $params, array $spec, array $rule): string
+    {
+        $widths = array_column(self::options(self::decodeList($spec['sizes'] ?? []), 'size'), 'value');
+        $widths = array_values(array_filter($widths, static fn($value) => preg_match('/^\d+w$/D', $value)));
+        $priced = array_column(self::options($rule['sizes'] ?? [], 'size'), 'value');
+        $priced = array_filter($priced, static fn($value) => preg_match('/^\d+w$/D', $value));
+        if ($priced) {
+            $widths = array_values(array_intersect($widths, $priced));
+            if (!$widths) throw new RuntimeException('场景与详情切片规格没有共同允许的拼接宽度');
+        }
+        $width = self::requestedValue($params, 'size', 'image', []);
+        if ($width !== '' && !in_array($width, $widths, true)) {
+            throw new RuntimeException('所选详情拼接宽度不在当前规格允许范围内');
+        }
+        return $width !== '' ? $width : ($widths[0] ?? '');
     }
 
     /** @return array{0:array,1:string} */

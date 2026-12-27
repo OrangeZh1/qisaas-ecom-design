@@ -270,7 +270,8 @@ class GenericProviderAdapter implements ProviderAdapterInterface
                 || $model !== 'tt-image-2.6' || ($context['model_type'] ?? '') !== 'image'
                 || $protocol !== 'openai' || ($this->interface['template_code'] ?? '') !== 'custom_openai'
                 || ($reference['provider_field'] ?? '') !== 'params.images'
-                || empty($reference['supported']) || !$images || $videos
+                || empty($reference['supported']) || $videos
+                || (!$images && !isset($policy['detail_slice']))
                 || count($images) !== (int)($policy['reference_image_count'] ?? 0)
                 || count($images) > (int)($reference['max_count'] ?? 0)
                 || (int)($params['count'] ?? 1) !== 1 || (int)($params['generate_count'] ?? 1) !== 1) {
@@ -278,7 +279,7 @@ class GenericProviderAdapter implements ProviderAdapterInterface
             }
             $media = array_intersect_key($policy['tt26_reference_params'], array_flip(['aspect_ratio', 'resolution', 'quality', 'size']));
             $media['n'] = 1;
-            $media['images'] = $images;
+            if ($images) $media['images'] = $images;
             return ['model' => $model, 'prompt' => $prompt, 'params' => $media];
         }
 

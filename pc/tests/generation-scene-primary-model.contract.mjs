@@ -33,6 +33,9 @@ assert.doesNotMatch(videoOptions, /\[['"](?:720p|1080p|4k)['"]/, 'PC 不应硬�
 assert.match(service, /selectable_model_codes\?: string\[\]/, '公开场景类型缺少客户可选模型')
 assert.match(service, /model_credit_rules\?: Record<\s*string/, '公开场景类型缺少逐模型积分规则')
 assert.match(service, /max_count_by_model\?: Record<string, number>/, '公开场景类型缺少逐模型生成数量上限')
+assert.match(service, /detail_slice_ratio_by_model\?: Record<string, string>/, '缺少逐模型详情切片能力')
+assert.match(modelCatalog, /currentScene\.value\?\.detail_slice_ratio_by_model/, '详情页没有使用当前场景的切片映射')
+assert.match(modelCatalog, /item\.ratio === 'slice'[\s\S]*?sliceRatios\[selectedModel\.code\]/, '切换模型后未复核切片能力')
 assert.doesNotMatch(studio, /<USelect[\s\S]{0,180}v-model="model"[\s\S]{0,180}\bdisabled\b/, '客户模型下拉仍被禁用')
 
 console.log('Generation selectable image/video model contracts passed')

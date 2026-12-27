@@ -16,7 +16,10 @@ class AiModelCapabilityService
     private const PLATFORM_MAX_REFERENCE_VIDEOS = 4;
     private const PLATFORM_MAX_REFERENCE_VIDEO_BYTES = 100 * 1024 * 1024;
     private const PLATFORM_MAX_REFERENCE_VIDEO_DURATION_SECONDS = 15.0;
-    private const TT26_REFERENCE_SOURCE = 'lk888:tt-image-2.6:reference';
+    public const TT26_REFERENCE_SOURCE = 'lk888:tt-image-2.6:reference';
+    public const TT26_RATIOS = [
+        'auto', '1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '5:4', '4:5', '2:1', '1:2', '21:9', '9:21',
+    ];
 
     /**
      * Return the canonical capability set only for known legacy fingerprints
@@ -447,9 +450,9 @@ class AiModelCapabilityService
     }
 
     /** 只转换已通过场景、规格与计费校验的选项。实际图片由 Worker 核对素材归属后填入。 */
-    private static function tt26ReferenceParams(array $providerParams): array
+    private static function tt26MediaParams(array $providerParams, bool $hasImages): array
     {
-        if (($providerParams['mode'] ?? '') === 'text_to_image') {
+        if ($hasImages && ($providerParams['mode'] ?? '') === 'text_to_image') {
             throw new RuntimeException('当前场景的生成方式只允许文生图，请核对图生图设置');
         }
         $ratio = (string)($providerParams['ratio'] ?? '');
@@ -457,7 +460,7 @@ class AiModelCapabilityService
         $quality = (string)($providerParams['quality'] ?? '');
         $media = [];
         if ($ratio !== '' && $ratio !== 'slice') {
-            if (!in_array($ratio, ['auto', '1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '5:4', '4:5', '2:1', '1:2', '21:9', '9:21'], true)) {
+            if (!in_array($ratio, self::TT26_RATIOS, true)) {
                 throw new RuntimeException('当前模型不支持所选参考图输出比例');
             }
             $media['aspect_ratio'] = $ratio;
@@ -506,12 +509,13 @@ class AiModelCapabilityService
         $referenceAudit = self::referenceInputAudit($requestParams, $model, $interface);
         $reference = $referenceAudit['capability'];
 
-        // 携图任务按模型保存传输参数，纯文生图和旧任务的快照格式保持不变。
-        if (($profile['source'] ?? '') === self::TT26_REFERENCE_SOURCE && $referenceAudit['count'] > 0) {
+        // 详情切片无论是否携图都要按媒体协议发送分段比例，其他无图任务保持原路径。
+        if (($profile['source'] ?? '') === self::TT26_REFERENCE_SOURCE
+            && ($referenceAudit['count'] > 0 || isset($providerPolicy['detail_slice']))) {
             $providerPolicy['capability_profile_hash'] = self::profileHash($profile);
             $providerPolicy['reference_images'] = $reference;
             $providerPolicy['reference_image_count'] = $referenceAudit['count'];
-            $providerPolicy['tt26_reference_params'] = self::tt26ReferenceParams($providerParams);
+            $providerPolicy['tt26_reference_params'] = self::tt26MediaParams($providerParams, $referenceAudit['count'] > 0);
         }
 
         if (empty($profile['verified'])) {

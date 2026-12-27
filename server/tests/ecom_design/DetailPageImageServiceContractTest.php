@@ -60,6 +60,27 @@ try {
     }
 }
 
+$panels = [];
+$stitched = '';
+try {
+    foreach ([30, 70, 110, 150, 190] as $red) {
+        $panels[] = makeImage(90, 120, [$red, 40, 40]);
+    }
+    $width = DetailPageImageService::targetWidth(['ratio' => 'slice', 'size' => '750w']);
+    $stitched = DetailPageImageService::stitch($panels, $width);
+    $canvas = imagecreatefromjpeg($stitched);
+    assertSame(750, imagesx($canvas), '切片宽度错误');
+    assertSame(4760, imagesy($canvas), '五段 3:4 竖图应扣除四处 60px 接缝');
+    for ($i = 0; $i < 5; $i++) {
+        $color = imagecolorsforindex($canvas, imagecolorat($canvas, 375, 500 + $i * 940));
+        assertTrue(abs($color['red'] - (30 + 40 * $i)) < 5, '拼接后段落顺序错误');
+    }
+    imagedestroy($canvas);
+} finally {
+    foreach ($panels as $path) @unlink($path);
+    if ($stitched !== '') @unlink($stitched);
+}
+
 echo 'Detail page image contracts passed: ordered multi-image plan and feathered vertical stitching', PHP_EOL;
 
 function makeImage(int $width, int $height, array $rgb): string

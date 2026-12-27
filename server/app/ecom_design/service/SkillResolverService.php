@@ -187,6 +187,12 @@ class SkillResolverService
             );
         }
         $prompt = self::buildPrompt($skill, $params, $resolvedSellingPoints);
+        // 任务和拼接保留业务规格。每段的实际比例、尺寸和计费依据已独立保存到供应商快照。
+        if (isset($guarded['provider_policy']['detail_slice'])) {
+            $params['ratio'] = RatioService::SLICE;
+            $params['size'] = $guarded['provider_policy']['detail_slice']['width'];
+            unset($params['resolution']);
+        }
         $analysisRule = self::analysisRuleConfig($tenantId, $scene, $params);
         $analysisContract = $analysisRule
             ? self::buildAnalysisPromptContract($analysisRule['rule'], $analysisRule['dimensions'])
@@ -306,10 +312,14 @@ class SkillResolverService
             throw new RuntimeException('输出比例格式无效，请使用正数 a:b' . ($expectedKind === 'image' ? ' 或详情切片' : ''));
         }
         $matched = [];
+        $sceneSpecs = [];
         foreach ($allowedCodes as $code) {
             $spec = self::findActiveRow('ed_spec', 'code', $code, $tenantId);
             if (!$spec || (string)($spec['kind'] ?? '') !== $expectedKind) {
                 continue;
+            }
+            if ($requestedRatio === RatioService::SLICE) {
+                $sceneSpecs[$code] = $spec;
             }
             if ($requestedCode !== '' && $code !== $requestedCode) {
                 continue;
@@ -325,6 +335,10 @@ class SkillResolverService
         }
         if ($requestedCode === '' && count($matched) !== 1) {
             throw new RuntimeException('当前比例匹配到多个规格，请明确选择规格');
+        }
+        if ($requestedRatio === RatioService::SLICE) {
+            // 只允许从本次场景授权且已启用的服务端规格中选择分段比例。
+            $matched[0]['detail_specs'] = $sceneSpecs;
         }
         return $matched[0];
     }

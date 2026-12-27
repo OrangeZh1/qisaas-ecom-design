@@ -174,9 +174,13 @@ const availableRatioSpecs = computed<StudioRatioSpec[]>(() => {
   // 场景负责业务授权，已核验模型再收敛到真实可执行比例。
   const selectedModel = currentModel.value
   const modelRatios = selectedModel?.capability_profile?.output?.business_ratios || []
-  if (selectedModel?.capability_profile?.verified && modelRatios.length) {
-    materialSpecs = materialSpecs.filter((item) => modelRatios.includes(item.ratio))
-  }
+  const sliceRatios = currentScene.value?.detail_slice_ratio_by_model
+  materialSpecs = materialSpecs.filter((item) => {
+    if (item.ratio === 'slice' && sliceRatios && selectedModel) {
+      return Boolean(sliceRatios[selectedModel.code])
+    }
+    return !selectedModel?.capability_profile?.verified || !modelRatios.length || modelRatios.includes(item.ratio)
+  })
 
   // 场景 spec_codes 是租户后台的最终授权，不再被平台内置比例表二次裁剪。
   if (sceneCodes.length) return materialSpecs

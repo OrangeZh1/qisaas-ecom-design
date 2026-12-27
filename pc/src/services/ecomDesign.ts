@@ -203,6 +203,7 @@ export interface AiSceneAssignment {
   >
   max_count?: number
   max_count_by_model?: Record<string, number>
+  detail_slice_ratio_by_model?: Record<string, string>
   video_credit_rules?: Array<{
     resolution: string
     duration: string

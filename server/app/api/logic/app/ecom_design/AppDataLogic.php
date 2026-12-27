@@ -112,7 +112,7 @@ class AppDataLogic extends BaseLogic
         $skillTypes = self::skillTypes();
         $skills = self::skills();
         $models = self::aiModels();
-        $sceneAssignments = self::sceneAssignments();
+        $sceneAssignments = self::sceneAssignments($specs);
         $emailAuthEnabled = boolval(ConfigService::get('login', 'email_auth', config('project.login.email_auth', 1)));
         $registerMode = strtolower(trim((string)ConfigService::get('login', 'register_mode', config('project.login.register_mode', 'direct'))));
         if (!in_array($registerMode, ['direct', 'email', 'sms'], true)) $registerMode = 'direct';
@@ -1453,8 +1453,9 @@ class AppDataLogic extends BaseLogic
         }, $models);
     }
 
-    private static function sceneAssignments(): array
+    private static function sceneAssignments(array $specs): array
     {
+        $specsByCode = array_column($specs, null, 'code');
         $models = [];
         foreach (self::tenantRows(EdAiModel::class) as $model) {
             $code = trim((string)($model['code'] ?? ''));
@@ -1466,7 +1467,7 @@ class AppDataLogic extends BaseLogic
             if ($code !== '') $interfaces[$code] = $interface;
         }
         $tenantId = self::currentTenantId();
-        return array_map(function ($row) use ($models, $interfaces, $tenantId) {
+        return array_map(function ($row) use ($models, $interfaces, $tenantId, $specsByCode) {
             $extra = self::decodeObject($row['extra_config'] ?? '');
             $creditRule = is_array($extra['credit_rule'] ?? null) ? $extra['credit_rule'] : [];
             $configuredModelRules = is_array($extra['model_credit_rules'] ?? null)
@@ -1511,6 +1512,9 @@ class AppDataLogic extends BaseLogic
             $publicModelRules = [];
             $maxCountByModel = [];
             $publicSelectableCodes = [];
+            $sliceRatios = [];
+            $detailScene = $sceneType === 'image'
+                && DetailPageImageService::isDetailRequest(['scene_code' => $row['code']] + $row);
             foreach ($selectableCodes as $code) {
                 $candidate = $models[$code] ?? [];
                 if (!$candidate
@@ -1564,6 +1568,16 @@ class AppDataLogic extends BaseLogic
                 } catch (\Throwable) {
                     continue;
                 }
+                if ($detailScene) {
+                    try {
+                        $schema = AiModelCapabilityService::effectiveSchema($candidate, $candidateInterface);
+                        $target = ProviderParameterGuard::detailSliceTarget($row, $code, $schema, $specsByCode);
+                        $sliceRatios[$code] = $target['ratio'] ?? '';
+                    } catch (\Throwable) {
+                        // 配置异常时只隐藏该模型的切片选项，普通规格继续按原规则校验。
+                        $sliceRatios[$code] = '';
+                    }
+                }
                 $publicSelectableCodes[] = $code;
             }
             return [
@@ -1581,6 +1595,7 @@ class AppDataLogic extends BaseLogic
                 'model_credit_rules' => $publicModelRules,
                 'max_count' => $maxCount,
                 'max_count_by_model' => $maxCountByModel,
+                'detail_slice_ratio_by_model' => $sliceRatios,
                 'video_credit_rules' => $videoCreditRules,
             ];
         }, self::tenantRows(EdAiSceneAssignment::class));
