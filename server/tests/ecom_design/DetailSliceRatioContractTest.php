@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use app\ecom_design\service\DetailPageImageService as Detail;
+use app\ecom_design\service\AiExecutionService;
 use app\ecom_design\service\ProviderParameterGuard as Guard;
 use app\ecom_design\service\SkillResolverService as Resolver;
 use app\ecom_design\service\provider\GenericProviderAdapter;
@@ -10,7 +11,7 @@ $base = dirname(__DIR__, 2) . '/app/ecom_design/service/';
 foreach ([
     'RatioService', 'DetailPageImageService', 'BackgroundRemovalService', 'SceneModelCapabilityService',
     'AiInterfaceResourceService', 'AiModelCapabilityService', 'ProviderParameterGuard', 'SkillResolverService',
-    'provider/ProviderAdapterInterface', 'provider/GenericProviderAdapter',
+    'provider/ProviderAdapterInterface', 'provider/GenericProviderAdapter', 'SourceAssetGuard', 'AiExecutionService',
 ] as $file) require_once $base . $file . '.php';
 
 // 只提供解析器需要的已配置记录。整个测试不连接数据库、上传图片或提交供应商。
@@ -39,6 +40,7 @@ final class SliceRows
     public function value(string $key) { return $this->find()[$key] ?? null; }
 }
 class_alias(SliceRows::class, 'think\facade\Db');
+function config(string $key): string { return ''; }
 
 function check(bool $ok, string $message): void
 {
@@ -90,6 +92,7 @@ $segments = ['hero', 'scene', 'advantage', 'material', 'service'];
 $request = [
     'scene_code' => 'detail_page', 'skill_code' => 'detail_seg', 'material_type' => 'detail_page',
     'spec_code' => 'layout', 'ratio' => 'slice', 'detail_segments' => $segments, 'generate_count' => 5,
+    'product_name' => '旅行香水', 'product_desc' => '方形玻璃瓶', 'language_codes' => ['zh'],
 ];
 $resolve = static fn(array $overrides = []) => Resolver::resolve(17, 'detail_seg', $overrides + $request);
 $adapter = new GenericProviderAdapter($interface);
@@ -105,14 +108,27 @@ foreach ([[], ['https://cdn.example.test/item.png']] as $refs) {
     check($resolved['estimated_credits'] === 30 && $resolved['unit_credits'] === 6, '五段计费发生变化');
     $worker = Guard::sanitizeForExecution($params, $snapshot, $model, $interface);
     check($worker['request_params']['ratio'] === '3:4', 'Worker 没有恢复实际竖图比例');
+    check(array_keys($snapshot['detail_copy']) === $segments, '分段文案没有进入任务快照');
+    if (!$refs) {
+        $context = new ReflectionMethod(AiExecutionService::class, 'context');
+        $task = ['material_type' => 'detail_page', 'detail_segments' => $segments,
+            'request_payload' => $params + ['detail_copy' => ['hero' => 'untrusted copy']], 'execution_snapshot' => $snapshot];
+        $first = ['code' => 'hero', 'index' => 1, 'total' => 5];
+        $ctx = $context->invoke(null, $task, $model, ['public_id' => 'demo'], $first, $interface);
+        check(str_contains($ctx['prompt'], '主标题写「旅行香水」') && !str_contains($ctx['prompt'], 'untrusted copy'), 'Worker 未使用已保存的首屏文案');
+        unset($task['execution_snapshot']['detail_copy']);
+        $old = $context->invoke(null, $task, $model, ['public_id' => 'demo'], $first, $interface);
+        check(!str_contains($old['prompt'], '中间 84%'), '旧快照不应被追加入队后的文案');
+    }
     foreach ($segments as $index => $segment) {
         $body = $build->invoke($adapter, 'openai', [
             'model_type' => 'image', 'model_name' => $model['model_name'],
-            'prompt' => Detail::segmentPrompt($resolved['prompt'], $segment, $index + 1, 5),
+            'prompt' => Detail::segmentPrompt($resolved['prompt'], $segment, $index + 1, 5, $snapshot['detail_copy']),
             'params' => ['_source_assets_verified' => true, 'generate_count' => 1, 'count' => 1] + $worker['request_params'],
             'provider_policy' => $worker['provider_policy'],
         ]);
         check($body['params']['aspect_ratio'] === '3:4' && $body['params']['n'] === 1, '分段必须按 3:4 单张提交');
+        check(str_contains($body['prompt'], $snapshot['detail_copy'][$segment]), '请求体丢失本段文字要求');
         check(($body['params']['images'] ?? []) === $refs && isset($body['params']['images']) === (bool)$refs,
             '参考图传递错误');
         check(!isset($body['params']['size']) && !str_contains(json_encode($body), 'slice'), '内部布局泄漏到请求');

@@ -3320,6 +3320,7 @@ class AiExecutionService
             }
             $params['detail_segments'] = $segments;
             $params['mode'] = 'segment_generate';
+            $copy = is_array($snapshot['detail_copy'] ?? null) ? $snapshot['detail_copy'] : [];
             if ($detailSegment) {
                 $code = (string)($detailSegment['code'] ?? '');
                 $params['generate_count'] = 1;
@@ -3331,12 +3332,13 @@ class AiExecutionService
                     $prompt,
                     $code,
                     intval($detailSegment['index'] ?? 1),
-                    intval($detailSegment['total'] ?? count($segments))
+                    intval($detailSegment['total'] ?? count($segments)),
+                    $copy
                 );
             } else {
                 $params['generate_count'] = count($segments);
                 $params['count'] = count($segments);
-                $prompt = DetailPageImageService::appendSegmentPlan($prompt, $segments);
+                $prompt = DetailPageImageService::appendSegmentPlan($prompt, $segments, $copy);
             }
         }
         return [

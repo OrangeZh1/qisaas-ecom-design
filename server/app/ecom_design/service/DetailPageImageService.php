@@ -75,7 +75,36 @@ class DetailPageImageService
         return $segments;
     }
 
-    public static function appendSegmentPlan(string $prompt, array $segments): string
+    /** 保存各段的文案任务，不把其他段落的排版要求重复发给单段请求。 */
+    public static function copyBySegment($segments, string $title): array
+    {
+        $briefs = [
+            'hero' => $title,
+            'scene' => '根据画面中的使用场景拟一句短标题，配一句有依据的场景说明。',
+            'advantage' => '标题突出一个可见的结构特点，用简短标注指向对应部位，不推断隐藏功能。',
+            'params' => '用简短标题概括参数，只排印已给出的参数名、数值和单位，逐项对应。',
+            'material' => '标题突出已知材质或可见纹理，用一句话说明细节，不从外观推断成分或工艺。',
+            'size' => '用短标题说明尺寸信息，仅在提供尺寸时标注对应数值和单位，不估算。',
+            'sku' => '以已提供的款式差异为标题，各款名称和颜色与实物一一对应。',
+            'steps' => '标题概括操作目的，仅根据已提供的使用步骤排列简短说明。',
+            'package' => '根据实际包装拟标题，仅标注已确认的内容物和数量，不推断赠品。',
+            'service' => '提炼一条真实的使用提醒或已给出的服务信息作为标题和说明，不编造售后承诺。',
+        ];
+        $plan = [];
+        foreach (self::segments($segments) as $code) {
+            $plan[$code] = $briefs[$code] ?? '围绕本段主题拟一个独立短标题，选取与该段相关的一条商品事实作为说明。';
+        }
+        return $plan;
+    }
+
+    private static function copyLayout(string $brief): string
+    {
+        if ($brief === '') return '';
+        return "\n上下留白限制只适用于拼接边缘。请在画面中间 84% 高度内实际排印本段标题和短说明。"
+            . $brief . '资料不足时只保留有依据的短标题，不写占位符。用户指定原文或要求本段无字时优先遵守。';
+    }
+
+    public static function appendSegmentPlan(string $prompt, array $segments, array $copy = []): string
     {
         $segments = self::segments($segments);
         if (!$segments) {
@@ -83,17 +112,19 @@ class DetailPageImageService
         }
         $ordered = [];
         foreach ($segments as $index => $code) {
-            $ordered[] = ($index + 1) . '. ' . self::segmentName($code) . '（' . $code . '）';
+            $ordered[] = ($index + 1) . '. ' . self::segmentName($code) . '（' . $code . '）'
+                . (isset($copy[$code]) ? ' ' . $copy[$code] : '');
         }
         $instruction = '本次必须输出 ' . count($segments) . " 张相互独立的详情页分段图，并严格按以下顺序一一对应：\n"
             . implode("\n", $ordered)
             . "\n每张图片只表现对应段落，不要在单张图片内合并整页。所有分段必须保持同一商品外观、品牌风格、画布宽度、配色、光线与版式网格。"
             . "\n每段顶部和底部至少 8% 画布只保留整套统一的背景色或柔和渐变，不放文字、边框、商品主体、台面、横线或封口式阴影；相邻段落的背景颜色、明暗与纹理方向必须连续。不要输出额外封面或重复段落。";
+        if ($copy) $instruction .= "\n各段标题和短说明都排印在各自画面中间 84% 高度内，避免落在拼接处。";
         return trim($prompt . "\n\n" . $instruction);
     }
 
     /** 为逐段多请求生成构造单段提示词，确保每次供应商调用只返回一张独立图片。 */
-    public static function segmentPrompt(string $prompt, string $code, int $index, int $total): string
+    public static function segmentPrompt(string $prompt, string $code, int $index, int $total, array $copy = []): string
     {
         $index = max(1, $index);
         $total = max($index, $total);
@@ -103,7 +134,7 @@ class DetailPageImageService
             . "\n画布宽度、商品外观、品牌风格、配色、光线、字体与版式网格必须和其余段落统一。"
             . "\n顶部和底部至少 8% 画布只保留整套统一的背景色或柔和渐变，不放文字、边框、商品主体、台面、横线或封口式阴影；背景颜色、明暗与纹理方向要能和前后段连续衔接。"
             . "\n该图片只承担“" . $name . '”的沟通目标，不要重复其他段落。';
-        return trim($prompt . "\n\n" . $instruction);
+        return trim($prompt . "\n\n" . $instruction . self::copyLayout($copy[$code] ?? ''));
     }
 
     public static function targetWidth(array $params): int

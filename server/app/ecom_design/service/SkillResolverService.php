@@ -186,7 +186,8 @@ class SkillResolverService
                 $modelGuarded['pricing_rule']
             );
         }
-        $prompt = self::buildPrompt($skill, $params, $resolvedSellingPoints);
+        $imageCopy = self::imageCopyPlan($scene, $skill, $params);
+        $prompt = self::buildPrompt($skill, $params, $resolvedSellingPoints, $imageCopy['layout'] ?? '');
         // 任务和拼接保留业务规格。每段的实际比例、尺寸和计费依据已独立保存到供应商快照。
         if (isset($guarded['provider_policy']['detail_slice'])) {
             $params['ratio'] = RatioService::SLICE;
@@ -251,6 +252,10 @@ class SkillResolverService
             'credits' => $credits,
             'credits_by_model' => $creditsByModel,
         ];
+        if (!empty($imageCopy['segments'])) {
+            // 与基础提示词同时保存，重试、兜底和并发分段都沿用创建时的文字要求。
+            $snapshot['detail_copy'] = $imageCopy['segments'];
+        }
         $snapshot['provider_parameter_hash'] = ProviderParameterGuard::auditHash($snapshot);
 
         return [
@@ -549,9 +554,108 @@ class SkillResolverService
         ];
     }
 
-    private static function buildPrompt(array $skill, array $params, array $resolvedSellingPoints = []): string
+    /** 只为商品主图、长主图和详情页编排画面文字。其他业务共用的 Skill 不能继承该要求。 */
+    private static function imageCopyPlan(array $scene, array $skill, array $params): array
+    {
+        $type = (string)($scene['task_type'] ?? '');
+        if (($scene['scene_type'] ?? '') !== 'image'
+            || !in_array($type, ['main_image', 'long_image', 'detail_page'], true)
+            || ($params['material_type'] ?? $type) !== $type
+            || ($skill['task_type'] ?? $type) !== $type) {
+            return [];
+        }
+        $user = trim((string)($params['prompt'] ?? ''));
+        $description = trim((string)($params['product_desc'] ?? ''));
+        $template = (string)($skill['prompt_template'] ?? '');
+        $name = trim((string)($params['product_name'] ?? ''));
+        $instructions = [];
+        if ($name !== '' && !str_contains($template, '{product_name}')) $instructions[] = '商品名称为「' . $name . '」。';
+        if ($description !== '' && !str_contains($template, '{product_desc}')) $instructions[] = '商品资料为「' . $description . '」。';
+        $specified = (bool)preg_match(
+            '/(?:标题|文案|标语)\s*(?:为|是|用|写|[:：]|[“「"])|(?:写上|印上|标注|添加文字)\s*[“「"]|\b(?:headline|caption|title|text)\s*[:=]/iu',
+            $user
+        );
+        $requirements = implode("\n", [$user, $description, $template]);
+        if (self::plainImageRequested($requirements, self::buildNegativePrompt($skill, $params), $specified)) {
+            $instructions[] = '保留商品及包装原有的真实标识和印刷内容，画面中不要新增文字、标题、角标或营销文案。';
+            return ['layout' => implode("\n", $instructions)];
+        }
+
+        $languages = self::normalizeStringList($params['language_codes'] ?? $params['language'] ?? []);
+        if (!$languages) $languages = self::normalizeStringList($skill['default_language'] ?? 'zh');
+        $language = self::copyLanguages($languages);
+        $instructions[] = $specified
+            ? '在商品外的留白区清晰排印用户指定的文案。仅在用户要求补写时使用' . $language . '。'
+            : '在商品外的留白区实际绘制清晰可读的' . $language . '标题和短文案。包装原有文字不算画面标题。';
+        $instructions[] = '用户指定的文字、语言、位置和字数优先，指定原文逐字保留，不擅自增补或翻译。只排印面向买家的成稿，不印字段名、语言代码、模块名、标签或指令。';
+        $instructions[] = '保持商品和包装标识原貌，文字与背景对比清楚，不遮挡主体。只采用商品资料中的事实，禁止捏造价格、折扣、成分、功效、销量、认证和服务承诺。';
+        $title = $specified
+            ? '直接排印用户指定的标题或文案，按指定范围用字。'
+            : '以商品名为主标题，长名称提炼为简短品名，保留品牌、型号和关键限定词。没有名称时只描述可确认的商品类别。';
+        if (!$specified && $language === '简体中文' && preg_match('/^[\p{Han}A-Za-z0-9· ._-]{1,20}$/uD', $name)
+            && preg_match('/\p{Han}/u', $name)) {
+            $title = '主标题写「' . $name . '」，不印引号。';
+        }
+        if ($type !== 'detail_page') {
+            $instructions[] = $specified ? $title : $title . '标题醒目，最多两行。下方用一行小字突出一项有依据的卖点，缺少依据时只排主标题。';
+            return ['layout' => implode("\n", $instructions)];
+        }
+        $instructions[] = '段落间分配不同的标题和事实，整页主标题只在首屏出现。指定给某一段的文案仅用于该段。';
+        if (!$specified) $title .= '副标题只写一项最能说明商品价值的已知特点。';
+        return [
+            'layout' => implode("\n", $instructions),
+            'segments' => DetailPageImageService::copyBySegment($params['detail_segments'] ?? [], $title),
+        ];
+    }
+
+    private static function plainImageRequested(string $requirements, string $negative, bool $specified): bool
+    {
+        // 只匹配独立的文字禁项，避免把“错误文字、文字乱码、多余文字”解释为整图无字。
+        if (preg_match('/(?:^|[,，、;；\n])\s*(?:文字|文案|所有文字|标题|text|typography)\s*(?=$|[,，、;；\n])/iu', $negative)) {
+            return true;
+        }
+        if ($specified) {
+            // “只写指定标题，不要额外文字”不能被识别为整张图禁字。
+            $requirements = preg_replace('/(?:不要|无需|禁止|不)(?:再)?(?:添加|加|有)?(?:额外|其他|多余)的?(?:文字|文案)/u', '', $requirements) ?? $requirements;
+        }
+        $noText = '/无文字(?!水印)|无字(?:图|版|海报|[，。；、\s]|$)|无文案|纯图(?:片)?(?:版|[，。；、\s]|$)'
+            . '|(?:不要|无需|不需要|禁止|不得|不允许|请勿|不)(?:添加|新增|出现|展示|显示|生成|放|带|含有?|有|加|叠加|写|配)?'
+            . '(?:任何|额外的?|新的?)?(?:文字|文案|字样|字|标题)(?!水印|乱码|错误|母)'
+            . '|\b(?:no (?:added )?(?:text|copy|typography)|text[- ]free|without (?:any )?text)\b/iu';
+        if (preg_match($noText, $requirements)) return true;
+        // 白底默认不加字，但用户可以明确给出白底海报的标题。
+        return !$specified && preg_match(
+            '/(?<!不要)(?<!去掉)(?<!避免)(?:纯白背景|白色背景|白底(?:图|主图|照片|[，。；、\s]|$)'
+            . '|纯(?:商品|产品)(?:图|照|展示)|只(?:展示|保留)(?:商品|产品)(?:本身|主体)|\b(?:white background|product[- ]only)\b)/iu',
+            $requirements
+        );
+    }
+
+    private static function copyLanguages(array $codes): string
+    {
+        $labels = [
+            'zh' => '简体中文', 'zh-cn' => '简体中文', 'zh-tw' => '繁体中文', 'zh-hk' => '繁体中文',
+            'en' => '英语', 'ja' => '日语', 'ko' => '韩语', 'th' => '泰语', 'vi' => '越南语',
+            'id' => '印尼语', 'ms' => '马来语', 'fil' => '菲律宾语', 'ar' => '阿拉伯语', 'he' => '希伯来语',
+            'hi' => '印地语', 'es' => '西班牙语', 'fr' => '法语', 'de' => '德语', 'it' => '意大利语',
+            'pt' => '葡萄牙语', 'nl' => '荷兰语', 'pl' => '波兰语', 'ru' => '俄语', 'tr' => '土耳其语',
+            'uk' => '乌克兰语', 'cs' => '捷克语', 'sv' => '瑞典语', 'da' => '丹麦语', 'fi' => '芬兰语',
+            'nb' => '挪威语', 'el' => '希腊语', 'ro' => '罗马尼亚语', 'hu' => '匈牙利语',
+        ];
+        $names = [];
+        foreach ($codes as $code) {
+            $key = strtolower(str_replace('_', '-', $code));
+            $names[] = $labels[$key] ?? $labels[explode('-', $key)[0]] ?? $code;
+        }
+        return implode('、', array_unique($names)) ?: '简体中文';
+    }
+
+    private static function buildPrompt(array $skill, array $params, array $resolvedSellingPoints = [], string $layout = ''): string
     {
         $template = trim((string)($skill['prompt_template'] ?? ''));
+        if ($layout !== '' && empty($params['size'])) {
+            $template = str_replace('{ratio} 与 {size}', '{ratio}', $template);
+        }
         $replacements = [
             '{product_name}' => trim((string)($params['product_name'] ?? '')),
             '{product_desc}' => trim((string)($params['product_desc'] ?? '')),
@@ -562,8 +666,10 @@ class SkillResolverService
         ];
         $template = trim(strtr($template, $replacements));
         $userPrompt = trim((string)($params['prompt'] ?? ''));
+        // 图片尺寸已交给模型和模板，不能再作为“视频要求”追加到图片提示词。
+        if ($layout !== '') unset($params['resolution'], $params['size']);
         $context = self::buildPromptContext($params, $resolvedSellingPoints);
-        return implode("\n", array_values(array_filter([$template, $context, $userPrompt], function ($item) {
+        return implode("\n", array_values(array_filter([$template, $context, $layout, $userPrompt], function ($item) {
             return $item !== '';
         })));
     }
