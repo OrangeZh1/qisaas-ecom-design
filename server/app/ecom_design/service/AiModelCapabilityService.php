@@ -16,6 +16,7 @@ class AiModelCapabilityService
     private const PLATFORM_MAX_REFERENCE_VIDEOS = 4;
     private const PLATFORM_MAX_REFERENCE_VIDEO_BYTES = 100 * 1024 * 1024;
     private const PLATFORM_MAX_REFERENCE_VIDEO_DURATION_SECONDS = 15.0;
+    private const TT26_REFERENCE_SOURCE = 'lk888:tt-image-2.6:reference';
 
     /**
      * Return the canonical capability set only for known legacy fingerprints
@@ -180,7 +181,43 @@ class AiModelCapabilityService
             return self::normalizeReferenceProfile($verified);
         }
 
-        return self::configuredProfile($model);
+        $profile = self::configuredProfile($model);
+        if (!empty($profile['inputs']['reference_images']) || !self::matchesTt26Media($model, $interface)) {
+            return $profile;
+        }
+        // 只补齐缺失的输入能力，保留租户的输出规格和显式禁用设置。
+        // https://api.lk888.ai/doc/api/models/tt-image-2.6.md
+        $profile['source'] = self::TT26_REFERENCE_SOURCE;
+        $profile['input_verified'] = true;
+        $profile['inputs']['reference_images'] = self::normalizeReferenceCapability([
+            'supported' => true, 'multiple' => true, 'max_count' => min(16, self::PLATFORM_MAX_REFERENCE_IMAGES),
+            'limit_basis' => 'platform_safety_cap', 'max_bytes' => self::PLATFORM_MAX_REFERENCE_BYTES,
+            'mime_types' => ['image/jpeg', 'image/png', 'image/webp'],
+            'extensions' => ['.jpg', '.jpeg', '.png', '.webp'],
+            'provider_field' => 'params.images',
+        ]);
+        return $profile;
+    }
+
+    private static function matchesTt26Media(array $model, array $interface): bool
+    {
+        $tenantId = (int)($model['tenant_id'] ?? 0);
+        if (($model['model_type'] ?? '') !== 'image'
+            || ($model['model_name'] ?? '') !== 'tt-image-2.6'
+            || ($interface['template_code'] ?? '') !== 'custom_openai'
+            || $tenantId < 1 || (int)($interface['tenant_id'] ?? 0) !== $tenantId
+            || trim((string)($model['interface_code'] ?? '')) === ''
+            || $model['interface_code'] !== ($interface['code'] ?? null)) {
+            return false;
+        }
+        $extra = self::decodeObject($interface['extra_config'] ?? []);
+        $base = trim((string)($interface['base_url'] ?? ''));
+        $query = trim((string)($extra['query_api_url'] ?? ''));
+        return strtolower((string)($extra['protocol'] ?? 'openai')) === 'openai'
+            && trim((string)($extra['edit_api_url'] ?? '')) === ''
+            && preg_match('~^https://api\.lk888\.ai(?::443)?/v1/media/generate/?(?:\?[^#]*)?$~D', $base)
+            && preg_match('~^https://api\.lk888\.ai(?::443)?/v1/(?:media/status|skills/task-status)/?\?[^#]+$~D', $query)
+            && preg_match('~(?:^|&)task_id=\{task_id\}(?:&|$)~', (string)parse_url($query, PHP_URL_QUERY));
     }
 
     public static function verifiedProfile(string $templateCode, string $modelName): array
@@ -409,6 +446,54 @@ class AiModelCapabilityService
         return $json;
     }
 
+    /** 只转换已通过场景、规格与计费校验的选项。实际图片由 Worker 核对素材归属后填入。 */
+    private static function tt26ReferenceParams(array $providerParams): array
+    {
+        if (($providerParams['mode'] ?? '') === 'text_to_image') {
+            throw new RuntimeException('当前场景的生成方式只允许文生图，请核对图生图设置');
+        }
+        $ratio = (string)($providerParams['ratio'] ?? '');
+        $size = (string)($providerParams['size'] ?? '');
+        $quality = (string)($providerParams['quality'] ?? '');
+        $media = [];
+        if ($ratio !== '' && $ratio !== 'slice') {
+            if (!in_array($ratio, ['auto', '1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '5:4', '4:5', '2:1', '1:2', '21:9', '9:21'], true)) {
+                throw new RuntimeException('当前模型不支持所选参考图输出比例');
+            }
+            $media['aspect_ratio'] = $ratio;
+        }
+        if (in_array(strtoupper($size), ['1K', '2K', '4K'], true)) {
+            $media['resolution'] = strtoupper($size);
+        } elseif (preg_match('/^(\d+)x(\d+)$/D', $size, $dim)) {
+            $w = (int)$dim[1];
+            $h = (int)$dim[2];
+            $aspect = $media['aspect_ratio'] ?? 'auto';
+            [$rw, $rh] = $aspect === 'auto' ? [$w, $h] : array_map('intval', explode(':', $aspect));
+            if ($w * $rh !== $h * $rw) {
+                // 正方形规格档不能覆盖用户选择的竖图或横图比例。
+                if ($w !== $h || !in_array($w, [1024, 2048, 4096], true)) {
+                    throw new RuntimeException('所选参考图输出尺寸与比例不一致');
+                }
+                $media['resolution'] = intdiv($w, 1024) . 'K';
+            } else {
+                self::assertVerifiedSize($size, ['edge_multiple' => 16, 'pixels_min' => 655360, 'pixels_max' => 8294400]);
+                if (max($w, $h) > 3 * min($w, $h)) throw new RuntimeException('参考图输出宽高比超限');
+                unset($media['aspect_ratio']);
+                $media['size'] = $size;
+            }
+        } elseif ($size !== '' && $size !== 'auto') {
+            throw new RuntimeException('当前模型不支持所选参考图输出尺寸');
+        }
+        if ($quality !== '') {
+            $quality = ['standard' => 'medium', 'hd' => 'high'][$quality] ?? $quality;
+            if (!in_array($quality, ['auto', 'low', 'medium', 'high', 'xhigh', 'max'], true)) {
+                throw new RuntimeException('当前模型不支持所选参考图画质');
+            }
+            $media['quality'] = $quality;
+        }
+        return $media;
+    }
+
     /** @return array{params:array,policy:array} */
     public static function normalizeImageProviderParams(
         array $providerParams,
@@ -420,6 +505,14 @@ class AiModelCapabilityService
         $profile = self::effectiveProfile($model, $interface);
         $referenceAudit = self::referenceInputAudit($requestParams, $model, $interface);
         $reference = $referenceAudit['capability'];
+
+        // 携图任务按模型保存传输参数，纯文生图和旧任务的快照格式保持不变。
+        if (($profile['source'] ?? '') === self::TT26_REFERENCE_SOURCE && $referenceAudit['count'] > 0) {
+            $providerPolicy['capability_profile_hash'] = self::profileHash($profile);
+            $providerPolicy['reference_images'] = $reference;
+            $providerPolicy['reference_image_count'] = $referenceAudit['count'];
+            $providerPolicy['tt26_reference_params'] = self::tt26ReferenceParams($providerParams);
+        }
 
         if (empty($profile['verified'])) {
             return ['params' => $providerParams, 'policy' => $providerPolicy];

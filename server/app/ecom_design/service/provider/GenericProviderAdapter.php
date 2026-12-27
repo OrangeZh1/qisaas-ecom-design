@@ -262,6 +262,26 @@ class GenericProviderAdapter implements ProviderAdapterInterface
         $quality = (string)($params['quality'] ?? '');
         $duration = intval($params['duration'] ?? 0);
 
+        // 仅使用服务端已校验的策略快照和通过素材归属检查的 URL。每个子任务只发一张。
+        $policy = $context['provider_policy'] ?? [];
+        if (isset($policy['tt26_reference_params'])) {
+            $reference = $policy['reference_images'] ?? [];
+            if (!is_array($policy['tt26_reference_params'])
+                || $model !== 'tt-image-2.6' || ($context['model_type'] ?? '') !== 'image'
+                || $protocol !== 'openai' || ($this->interface['template_code'] ?? '') !== 'custom_openai'
+                || ($reference['provider_field'] ?? '') !== 'params.images'
+                || empty($reference['supported']) || !$images || $videos
+                || count($images) !== (int)($policy['reference_image_count'] ?? 0)
+                || count($images) > (int)($reference['max_count'] ?? 0)
+                || (int)($params['count'] ?? 1) !== 1 || (int)($params['generate_count'] ?? 1) !== 1) {
+                throw new RuntimeException('[nonretryable]参考图与本次任务参数不一致');
+            }
+            $media = array_intersect_key($policy['tt26_reference_params'], array_flip(['aspect_ratio', 'resolution', 'quality', 'size']));
+            $media['n'] = 1;
+            $media['images'] = $images;
+            return ['model' => $model, 'prompt' => $prompt, 'params' => $media];
+        }
+
         if ($protocol === BackgroundRemovalService::TEMPLATE_CODE) {
             return BackgroundRemovalService::providerPayload($params);
         }
@@ -480,8 +500,29 @@ class GenericProviderAdapter implements ProviderAdapterInterface
             $this->extra['query_api_url'] ?? '',
             $this->extra['cancel_api_url'] ?? '',
         ], $ignoredUrls);
-        $this->collectOutputs($response, $outputs, '', $ignoredUrls);
-        $status = $this->normalizeStatus((string)($response['output']['task_status'] ?? $response['task_status'] ?? $response['status'] ?? $response['state'] ?? $response['data']['status'] ?? $response['data']['state'] ?? ''));
+        if (isset($context['provider_policy']['tt26_reference_params'])) {
+            // 提交成功只会返回任务编号。轮询时 status 是展示文案，成品只从成功任务的结果字段读取。
+            if (isset($response['code']) && (int)$response['code'] !== 200) {
+                return self::failed('media_submit_failed', $this->safeProviderMessage($response['msg'] ?? '', '参考图任务提交失败'), false);
+            }
+            $status = $this->normalizeStatus((string)($response['state'] ?? ''));
+            $final = $response['is_final'] ?? null;
+            if ($final === false) {
+                $status = 'processing';
+            } elseif ($status === 'succeeded') {
+                $results = (array)($response['result_urls'] ?? []);
+                $results[] = $response['result_url'] ?? '';
+                foreach ($results as $url) {
+                    if (is_string($url)) $this->collectOutputs($url, $outputs, 'result_url', $ignoredUrls);
+                }
+                if (!$outputs) return self::failed('media_output_missing', '参考图任务缺少有效的生成结果', false);
+            } elseif ($final === true) {
+                $status = 'failed';
+            }
+        } else {
+            $this->collectOutputs($response, $outputs, '', $ignoredUrls);
+            $status = $this->normalizeStatus((string)($response['output']['task_status'] ?? $response['task_status'] ?? $response['status'] ?? $response['state'] ?? $response['data']['status'] ?? $response['data']['state'] ?? ''));
+        }
         $externalId = trim((string)($response['output']['task_id'] ?? $response['task_id'] ?? $response['id'] ?? $response['data']['task_id'] ?? $response['data']['id'] ?? ''));
         $errorDetails = $this->providerErrorDetails($response);
         $message = $this->safeProviderMessage(
